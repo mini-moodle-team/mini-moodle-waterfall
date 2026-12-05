@@ -14,18 +14,19 @@ if (網址存在？) then (否)
   stop
 else (是)
 endif
-:views.py\n透過 models.py 讀取網址指定的資料;
+:common/permissions.py（裝飾器）\n依網址讀取課程與資料（models.py）;
 if (資料存在？) then (否)
   :導回課程列表;
   stop
 else (是)
 endif
-:permissions.py\n檢查身分與課程成員資格;
+:common/permissions.py（裝飾器）\n檢查身分、課程成員資格，\n以及資料是否屬於網址中的課程;
 if (有權限？) then (否)
   :導回課程頁或課程列表;
   stop
 else (是)
 endif
+:views.py\n處理請求;
 if (送出表單？) then (是)
   :forms.py\n檢查輸入;
   if (輸入合法？) then (是)

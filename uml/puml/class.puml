@@ -37,8 +37,8 @@ class Assignment {
   description
   dueAt
   maxScore
-  attachmentOriginalName
-  attachmentStoredName
+  attachmentOriginalName [0..1]
+  attachmentStoredName [0..1]
   gradesPublished : bool
 }
 class Submission {
@@ -66,7 +66,7 @@ note right of Submission
   /isLate 不儲存：submittedAt > Assignment.dueAt
 end note
 note right of Assignment
-  附件為必填，單一 PDF 且 ≤ 10 MB
+  附件可不上傳（DD-4）
 end note
 User --> Role
 User "1" -- "0..*" Course : 教師建立

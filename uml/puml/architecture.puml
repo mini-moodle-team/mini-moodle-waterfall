@@ -10,7 +10,6 @@ package "accounts（FR-1、FR-2）" {
 
 package "courses（FR-3、FR-4、FR-5）" {
   [models\nCourse, Enrollment] as crsM
-  [permissions\n身分與課程成員資格檢查] as perm
   [views・forms\n課程列表、建立與設定課程、\n課程頁、加入／退出、成員名單] as crsV
 }
 
@@ -26,23 +25,24 @@ package "board（FR-7）" {
 
 package "assignments（FR-8）" {
   [models\nAssignment, Submission] as asgM
-  [views・forms\n作業、繳交、批改、發布成績、\n繳交狀況總表] as asgV
+  [views・forms\n作業、繳交、批改、發布成績、\n繳交狀況總表、檔案上傳與下載] as asgV
 }
 
-package "core" {
-  [storage\nPDF 檢查、隨機檔名、\n儲存／讀取／刪除檔案] as storage
+package "common（共用）" {
+  [permissions\n登入以外的權限檢查\n（NFR-SEC-02）] as perm
+  [PDF 檢查\n（FR-8.12、FR-8.13）] as pdf
+  [密碼規則\n（NFR-SEC-01）] as pwd
 }
 
 database "資料庫（SQLite）" as db
-folder "檔案儲存空間" as fs
+folder "uploads/\n檔案儲存空間" as fs
 
 ' accounts
 accV ..> accM
+accV ..> pwd
 
 ' courses
 crsM ..> accM
-perm ..> crsM
-perm ..> accM
 crsV ..> crsM
 crsV ..> perm
 crsV ..> annM : 課程頁列出公告
@@ -63,12 +63,21 @@ asgM ..> crsM
 asgM ..> accM : 繳交的學生
 asgV ..> asgM
 asgV ..> perm
-asgV ..> storage
+asgV ..> pdf
+asgV ..> fs
 
-storage ..> fs
+' common
+perm ..> crsM : 課程成員資格
+perm ..> accM : 身分
 
 note bottom of db
   所有 models 透過 Django ORM 存取資料庫
+end note
+
+note right of perm
+  common 與 courses 互相相依：
+  courses 使用 permissions，
+  而 permissions 需要 Course、Enrollment。
 end note
 
 note right of crsV
