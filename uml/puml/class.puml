@@ -37,8 +37,8 @@ class Assignment {
   description
   dueAt
   maxScore
-  attachmentOriginalName [0..1]
-  attachmentStoredName [0..1]
+  attachmentOriginalName
+  attachmentStoredName
   gradesPublished : bool
 }
 class Submission {
@@ -49,9 +49,16 @@ class Submission {
   score
   comment
 }
+note right of User
+  建立課程者須為 TEACHER
+  Enrollment、Submission 的使用者須為 STUDENT
+end note
 note right of Course
   deptCode: 2 個大寫字母
   courseCode: deptCode + 7 位數字
+end note
+note right of Enrollment
+  同一學生在同一課程最多一筆
 end note
 note right of Submission
   score 介於 0 到 maxScore，可為空
@@ -59,7 +66,7 @@ note right of Submission
   /isLate 不儲存：submittedAt > Assignment.dueAt
 end note
 note right of Assignment
-  附件可不上傳
+  附件為必填，單一 PDF 且 ≤ 10 MB
 end note
 User --> Role
 User "1" -- "0..*" Course : 教師建立
