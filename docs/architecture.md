@@ -53,9 +53,9 @@ SRS 未指定技術選型，由 SD 在設計階段決定（DE-4）。選擇原�
 
 採用 Django 的 MVT 架構（Model–View–Template）。每個功能的請求都依相同路徑處理：
 
-![一次請求的處理流程](../uml/images/waterfall_architecture_uml.png)
+![一次請求的處理流程](../uml/images/waterfall_request_flow_uml.png)
 
-原始檔：`uml/puml/architecture.puml`
+原始檔：`uml/puml/request_flow.puml`
 
 | 層 | 檔案 | 負責 |
 | --- | --- | --- |
@@ -97,6 +97,12 @@ src/
 ```
 
 每個功能資料夾內的檔案相同：`models.py`、`forms.py`、`views.py`、`urls.py`、`templates/`。
+
+各資料夾之間的相依關係如下圖：
+
+![模組架構](../uml/images/waterfall_architecture_uml.png)
+
+原始檔：`uml/puml/architecture.puml`
 
 | 資料夾 | 核心功能 | 對應 FR | 資料模型 | 主要畫面 |
 | --- | --- | --- | --- | --- |
