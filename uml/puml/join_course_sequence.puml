@@ -1,0 +1,43 @@
+@startuml
+skinparam shadowing false
+title 以課碼加入課程（FR-4.1～FR-4.5）
+
+actor 學生 as S
+participant "瀏覽器" as B
+participant "LoginRequiredMiddleware" as MW
+participant "common.permissions\nstudent_required" as P
+participant "courses.views\njoin_course" as V
+participant "courses.forms\nJoinForm" as F
+database "Course\nEnrollment" as DB
+
+S -> B : 在「管理課程」頁輸入課碼，按「加入」
+B -> MW : POST 課碼
+alt 未登入
+  MW --> B : 導向登入頁（FR-2.5）
+else 已登入
+  MW -> P : 轉交請求
+  alt 身分不是學生
+    P --> B : 導回課程列表（FR-4.1）
+  else 身分為學生
+    P -> V : join_course(request)
+    V -> F : 驗證課碼
+    F -> DB : 查詢 Course、Enrollment
+    DB --> F : 查詢結果
+    alt 課碼不存在
+      F --> V : 錯誤「查無此課程」（FR-4.3）
+      V --> B : 重新顯示「管理課程」頁，\n在課碼欄位旁顯示原因（EIR-3.5）
+    else 課碼已暫停
+      F --> V : 錯誤「此課碼目前無法使用」（FR-4.4）
+      V --> B : 重新顯示「管理課程」頁，\n在課碼欄位旁顯示原因（EIR-3.5）
+    else 學生已在課程中
+      F --> V : 錯誤「你已在此課程中」（FR-4.5）
+      V --> B : 重新顯示「管理課程」頁，\n在課碼欄位旁顯示原因（EIR-3.5）
+    else 驗證通過
+      F --> V : 合法
+      V -> DB : 建立 Enrollment（FR-4.2）
+      V --> B : 顯示成功訊息，\n課程列入已加入課程（EIR-3.6）
+    end
+  end
+end
+B --> S : 顯示結果
+@enduml
