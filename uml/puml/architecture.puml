@@ -69,15 +69,19 @@ asgV ..> fs
 ' common
 perm ..> crsM : 課程成員資格
 perm ..> accM : 身分
+perm ..> annM : 公告屬於課程
+perm ..> brdM : 留言作者、屬於課程
+perm ..> asgM : 作業、繳交屬於課程
 
 note bottom of db
   所有 models 透過 Django ORM 存取資料庫
 end note
 
 note right of perm
-  common 與 courses 互相相依：
-  courses 使用 permissions，
-  而 permissions 需要 Course、Enrollment。
+  common 與 courses、announcements、board、
+  assignments 互相相依：各 app 的 views 使用
+  permissions，而 permissions 需讀取各 app 的 models
+  檢查成員資格與資源是否屬於課程。
 end note
 
 note right of crsV
