@@ -92,7 +92,7 @@ N/A — Mini Moodle 不是醫療器材軟體，範本列出的 ISO 14971、ISO 1
 | 4.x.1 Component Design Description | 模組的職責、資料模型、與其他模組的相依關係 |
 | 4.x.2 Workflows and Algorithms | 主要流程（循序圖）與演算法 |
 | 4.x.3 Component Interfaces | view、form、model 方法的簽章、輸入輸出與錯誤處理（依 [R3]） |
-| 4.x.4 Component Secure Design Description | 安全設計；除 4.6 common 外標示 N/A |
+| 4.x.4 Component Secure Design Description | 安全設計；4.1、4.5、4.6 說明本模組實作的安全設計，其餘模組標示 N/A |
 | 4.x.5 Component Interfaces Secure Design | 介面的安全設計；全部標示 N/A（見 4.6.5） |
 | 4.x.6 Software Requirements Mapping | 需求與 view／form／model 的對應表 |
 
@@ -112,7 +112,12 @@ N/A — Mini Moodle 不是醫療器材軟體，範本列出的 ISO 14971、ISO 1
 
 #### 4.1.4 Component Secure Design Description
 
-N/A — 本模組的安全相關檢查（密碼規則、權限檢查）集中在 4.6 common，見 4.6.4。
+| 安全需求 | 設計 |
+| --- | --- |
+| NFR-SEC-03 登入失敗訊息 | `login_view` 在「帳號不存在」與「密碼錯誤」時顯示完全相同的訊息，使用者無法判斷帳號是否存在 |
+| 密碼儲存 | 密碼以雜湊儲存，不儲存明文，沿用 Django 預設（DD-6）；登入狀態兩週後逾期（EIR-15.2） |
+
+密碼規則（NFR-SEC-01）與權限檢查（NFR-SEC-02）定義在 common，見 4.6.4。
 
 #### 4.1.5 Component Interfaces Secure Design
 
@@ -195,9 +200,9 @@ N/A — 見 4.6.4。
 | View | 網址 | 方法 | 權限 | 輸入 | 成功時 | 對應需求 |
 | --- | --- | --- | --- | --- | --- | --- |
 | `course_list(request)` | `/` | GET | 已登入 | — | 顯示使用者所屬課程的名稱與課碼 | FR-3.9、EIR-3.1 |
-| `create_course(request)` | `/courses/new/` | GET、POST | `teacher_required` | `CourseForm` | 建立課程並顯示產生的課碼 | FR-3.1～FR-3.4、EIR-4.3 |
+| `create_course(request)` | `/courses/new/` | GET、POST | `teacher_required` | `CourseCreateForm` | 建立課程並顯示產生的課碼 | FR-3.1～FR-3.4、EIR-4.3 |
 | `course_page(request, course_id)` | `/courses/<id>/` | GET | `member_required` | — | 顯示課程資訊、課碼、所有公告；只向該課程教師顯示課碼狀態與「課程設定」入口 | FR-3.10、FR-3.11、FR-6.3、EIR-5.1～EIR-5.4 |
-| `course_settings(request, course_id)` | `/courses/<id>/settings/` | GET、POST | `course_teacher_required` | `CourseForm`（名稱、說明）、暫停／恢復課碼 | 儲存後回到課程頁 | FR-3.7、FR-3.8 |
+| `course_settings(request, course_id)` | `/courses/<id>/settings/` | GET、POST | `course_teacher_required` | `CourseSettingsForm`（名稱、說明）、暫停／恢復課碼 | 儲存後回到課程頁 | FR-3.7、FR-3.8 |
 | `manage_courses(request)` | `/courses/manage/` | GET | `student_required` | — | 顯示課碼輸入欄位與已加入課程（含退出按鈕） | EIR-3.4 |
 | `join_course(request)` | 由「管理課程」頁送出 | POST | `student_required` | `JoinForm`（課碼） | 建立 `Enrollment`，顯示成功訊息 | FR-4.1～FR-4.5 |
 | `withdraw(request, course_id)` | 由「管理課程」頁送出 | POST | `student_required`、`member_required` | — | 刪除 `Enrollment`，回到「管理課程」頁 | FR-4.6、FR-4.8 |
@@ -206,11 +211,14 @@ N/A — 見 4.6.4。
 
 **Form：**
 
-| Form | 欄位 | 檢查 | 對應需求 |
-| --- | --- | --- | --- |
-| `CourseForm` | 課程名稱、課程說明、系所代碼 | 系所代碼為 2 個大寫英文字母 | FR-3.2、FR-3.3 |
-| `JoinForm` | 課碼 | 課碼存在、未暫停、學生尚未加入 | FR-4.3～FR-4.5 |
-| `AddStudentForm` | 學生帳號 | 帳號存在且為學生、學生尚未在課程中 | FR-5.4、FR-5.5 |
+| Form | 欄位 | 非欄位輸入 | 檢查 | 對應需求 |
+| --- | --- | --- | --- | --- |
+| `CourseCreateForm` | 課程名稱、課程說明、系所代碼 | — | 系所代碼為 2 個大寫英文字母 | FR-3.2、FR-3.3 |
+| `CourseSettingsForm` | 課程名稱、課程說明 | — | 不包含系所代碼，編輯課程時無法修改系所代碼與課碼 | FR-3.7 |
+| `JoinForm` | 課碼 | 目前登入的 `user`，用來檢查學生是否已加入 | 課碼存在、未暫停、學生尚未加入 | FR-4.3～FR-4.5 |
+| `AddStudentForm` | 學生帳號 | 目前的 `course`，用來檢查學生是否已在課程中 | 帳號存在且為學生、學生尚未在課程中 | FR-5.4、FR-5.5 |
+
+非欄位輸入不是畫面上的欄位，由 view 建立 Form 時傳入，例如 `JoinForm(request.POST, user=request.user)`、`AddStudentForm(request.POST, course=course)`。
 
 **Model 方法：**
 
@@ -240,10 +248,10 @@ N/A — 見 4.6.4。
 | Requirement | Component | Comment |
 | --- | --- | --- |
 | FR-3.1 | `create_course`、`teacher_required` | 只有教師能建立課程 |
-| FR-3.2、FR-3.3 | `CourseForm` | 欄位與系所代碼格式 |
+| FR-3.2、FR-3.3 | `CourseCreateForm` | 欄位與系所代碼格式 |
 | FR-3.4、FR-3.5 | `Course.generate_code()`、`course_code` 唯一限制 | 產生不重複的課碼 |
 | FR-3.6 | `Course.teacher` | 一門課程一位教師 |
-| FR-3.7、FR-3.8 | `course_settings`、`course_teacher_required` | 編輯名稱與說明、暫停／恢復課碼 |
+| FR-3.7、FR-3.8 | `course_settings`、`CourseSettingsForm`、`course_teacher_required` | 編輯名稱與說明、暫停／恢復課碼 |
 | FR-3.9 | `course_list` | 教師看到自己建立的課程，學生看到已加入的課程 |
 | FR-3.10、FR-3.11 | `course_page` | 課碼向所有成員顯示，課碼狀態只向教師顯示 |
 | FR-4.1、FR-4.2 | `join_course`、`student_required`、`Enrollment` | 課碼正確即直接加入 |
@@ -323,7 +331,14 @@ N/A — 見 4.6.4。
 
 #### 4.5.4 Component Secure Design Description
 
-N/A — 本模組的權限檢查與 PDF 檢查由 `common` 負責，見 4.6.4。
+依 [R2] 第 6 章：
+
+| 安全需求 | 設計 |
+| --- | --- |
+| FR-8.12、FR-8.13 檔案格式與大小 | 由 `common` 的 `validate_pdf()` 檢查，見 4.6.4 |
+| 檔案儲存 | 上傳的檔案以隨機檔名儲存在 `src/uploads/`，另外記錄原始檔名（`storedName`、`originalName`），避免檔名衝突與被猜測 |
+| 檔案不直接公開 | 上傳資料夾沒有對外網址，不能以網址直接開啟檔案 |
+| NFR-SEC-02 下載 | 下載一律經過 view，通過權限檢查後才傳送檔案，並以原始檔名下載 |
 
 #### 4.5.5 Component Interfaces Secure Design
 
@@ -424,10 +439,10 @@ N/A — 見 4.6.4。
 | NFR-SEC-02 權限檢查 | 所有受限制的操作都在伺服器端以裝飾器檢查，不依賴頁面是否顯示按鈕；權限規則只寫在 `permissions.py`，修改時不需逐一修改 view |
 | NFR-SEC-02 網址竄改 | 裝飾器檢查網址中的公告、留言、作業、繳交是否屬於網址中的課程（4.6.2 第 4 項） |
 | NFR-SEC-01 密碼規則 | `validate_password_rule()` 只在一處定義，`RegisterForm` 呼叫（DD-5） |
-| FR-8.12、FR-8.13 上傳檔案 | `validate_pdf()` 只在一處定義，`SubmissionForm` 呼叫（DD-8）；檔案以隨機檔名儲存、不直接公開，下載一律經過權限檢查（[R2] 第 6 章，實作於 4.5） |
+| FR-8.12、FR-8.13 上傳檔案 | `validate_pdf()` 只在一處定義，`SubmissionForm` 呼叫（DD-8）；檔案以隨機檔名儲存、不直接公開，下載一律經過權限檢查（[R2] 第 6 章，見 4.5.4） |
 | 會變更資料的操作 | 刪除、退出、發布成績等只接受 POST，並先顯示確認對話框（EIR-12.1），不能只靠開啟網址執行 |
 
-NFR-SEC-03（登入失敗訊息不透露帳號是否存在）由 `accounts` 的 `login_view` 實作，見 4.1。密碼雜湊與登入逾期沿用 Django 預設（DD-6）。
+NFR-SEC-03（登入失敗訊息不透露帳號是否存在）由 `accounts` 的 `login_view` 實作，見 4.1.4。密碼雜湊與登入逾期沿用 Django 預設（DD-6）。
 
 #### 4.6.5 Component Interfaces Secure Design
 
