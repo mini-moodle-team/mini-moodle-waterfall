@@ -330,15 +330,24 @@ N/A — 見 4.6.4。
 
 #### 4.4.1 Component Design Description
 
-（待撰寫）
+每門課程有一個留言板。`Message` 記錄課程 `course`、作者 `author`、內容 `body` 和發表時間 `created_at`。作者對應 `accounts.User`，課程對應 `courses.Course`。留言只排一層，沒有回覆串。學生退出課程後，之前發的留言仍留在課程裡（FR-4.8）。
 
 #### 4.4.2 Workflows and Algorithms
 
-（待撰寫）
+`board_page` 先檢查使用者是否為課程成員，再把該課程的留言由舊到新列出。每則顯示作者和時間。成員輸入內容後按「送出」，`post_message` 用目前登入的帳號當作者，並把留言存到已通過權限檢查的課程。
+
+只有仍在課程內的留言作者能編輯自己的留言。`edit_message` 也會確認留言屬於該課程。留言作者和該課程的教師都能看到刪除按鈕。按下後先顯示確認視窗，確認後才由 `delete_message` 檢查權限並執行。教師可以刪除他人的留言，不能替對方編輯。
 
 #### 4.4.3 Component Interfaces
 
-（待撰寫）
+| 介面 | 輸入與行為 | 對應需求 |
+|---|---|---|
+| `board_page(request, course_id)` | 課程成員以 `GET` 查看留言、作者與發布時間。 | FR-7.1、FR-7.3、EIR-8.1、EIR-8.2 |
+| `post_message(request, course_id)` | 課程成員以 `POST` 送出內容。伺服器指定課程與作者並建立留言。 | FR-7.2、EIR-8.4 |
+| `edit_message(request, course_id, message_id)` | `GET` 顯示編輯內容，`POST` 儲存。須同時是課程成員及該留言作者。 | FR-7.4、EIR-8.3、EIR-8.4 |
+| `delete_message(request, course_id, message_id)` | 留言作者或該課程教師在確認後以 `POST` 刪除該課程的留言。 | FR-7.4、FR-7.5、EIR-8.3、EIR-12.1、EIR-12.2 |
+
+留言板的網址在 `/courses/<id>/board/...` 下。權限或課程歸屬不符時，依 4.6.2 導回。表單有誤時顯示原因，原留言保留。
 
 #### 4.4.4 Component Secure Design Description
 
@@ -350,21 +359,55 @@ N/A — 見 4.6.4。
 
 #### 4.4.6 Software Requirements Mapping
 
-（待撰寫）
+| 需求 | 元件 | 設計 |
+|---|---|---|
+| FR-7.1～FR-7.3、EIR-8.1、EIR-8.2、EIR-8.4 | `Message`、`board_page`、`post_message` | 成員可發表留言，列表依時間正序呈現，顯示作者與時間。 |
+| FR-7.4、FR-7.5、EIR-8.3、NFR-SEC-02 | `edit_message`、`delete_message`、`common.permissions` | 作者可編輯自己的留言。作者或該課程教師可刪除。 |
+| EIR-12.1、EIR-12.2 | 共用確認對話框、`delete_message` | 確認才刪除。 |
+| FR-4.8 | `Message.author`、`Message.course` | 退出課程後保留留言。 |
 
 ### 4.5 assignments
 
 #### 4.5.1 Component Design Description
 
-（待撰寫）
+教師在作業模組建立作業、批改和發布成績。學生也在這裡繳交，之後可查看繳交狀態。`Assignment` 記錄所屬課程、標題、說明、截止時間、滿分、選填的附件和成績發布狀態。`Submission` 記錄作業、學生、繳交時間、兩種檔名、分數和評語。資料庫限制 `(assignment, student)` 不得重複，所以每位學生每份作業最多一筆繳交。還沒評分時，分數欄為空值。
+
+作業和繳交紀錄分別連到 `courses.Course` 與 `accounts.User`。權限檢查和 PDF 驗證交給 `common`。資料庫記錄原始檔名與儲存檔名，檔案存於伺服器。學生退出課程後，原本的繳交仍會保留。
 
 #### 4.5.2 Workflows and Algorithms
 
-（待撰寫：「繳交作業」循序圖）
+**建立與瀏覽。** 該課程的教師用 `AssignmentForm` 填寫標題、說明、截止時間和滿分。題目檔可以不附（DD-4）。有上傳時，只接受一個不超過 10 MB 的 PDF。課程成員可以看作業列表和詳情，有附件時才會看到下載按鈕。
+
+**繳交與重繳。** 已登入的修課學生用 `SubmissionForm` 上傳作業。伺服器先確認學生有修這門課，也確認作業屬於該課程，再用 `validate_pdf` 檢查檔案。檔案有誤時在上傳欄位旁顯示原因，原有紀錄保留。第一次繳交時，系統用隨機檔名存檔並建立紀錄。
+
+重繳會先跳出確認視窗。取消就保留原繳交。確認後先存新檔，再更新同一筆紀錄的檔名和繳交時間，最後刪除舊檔。已經評分的作業也能重繳，原分數與評語保留（DD-1）。
+
+**遲交。** 超過截止時間仍可繳交。學生和教師看到的標記都用 `submitted_at > assignment.due_at` 判斷，剛好在截止時間送出不算遲交。老師如果修改截止時間，畫面就依新的時間判斷（DD-2）。
+
+![繳交作業循序圖](../uml/images/waterfall_submit_assignment_sequence_uml.png)
+
+原始檔 `uml/puml/submit_assignment_sequence.puml`。
+
+**批改與成績。** 教師的繳交總表只列目前的課程成員（DD-3）。表內顯示繳交、遲交和分數，還沒給分就顯示「未評分」。教師可下載繳交檔，並用 `GradeForm` 填分數和評語。分數超過滿分或低於 0 時，錯誤原因顯示在分數欄旁。教師確認發布後，學生才能看到自己的分數、滿分和評語。發布後改分數或評語，學生頁會直接顯示新內容。
+
+**刪除。** 刪除前，視窗會提醒教師，繳交檔案、分數和評語也會一起刪除。該課程的教師確認後，系統才刪除作業、繳交紀錄與相關檔案。
 
 #### 4.5.3 Component Interfaces
 
-（待撰寫）
+| 介面 | 輸入與行為 | 對應需求 |
+|---|---|---|
+| `assignment_list(request, course_id)`、`assignment_detail(request, course_id, assignment_id)` | 課程成員以 `GET` 查看作業。學生詳情頁顯示自己的繳交狀態與已發布的成績。 | FR-8.3、FR-8.10、EIR-9.1、EIR-9.2 |
+| `create_assignment(request, course_id)`、`edit_assignment(request, course_id, assignment_id)` | 該課程教師以 `GET` 開啟 `AssignmentForm`，`POST` 驗證並寫入資料。 | FR-8.1、FR-8.2、EIR-9.3 |
+| `delete_assignment(request, course_id, assignment_id)` | 該課程教師確認後以 `POST` 刪除作業、繳交資料與相關檔案。 | FR-8.2、FR-8.15、EIR-12.1、EIR-12.2 |
+| `download_attachment(request, course_id, assignment_id)` | 課程成員以 `GET` 下載存在的題目檔。 | FR-8.3、EIR-9.2 |
+| `submit(request, course_id, assignment_id)` | `POST /courses/<id>/assignments/<id>/submit/`。修課學生送出 PDF，驗證後新增或更新自己的繳交。 | FR-8.4～FR-8.6、EIR-10.1、EIR-10.2 |
+| `download_submission(request, course_id, assignment_id, submission_id)` | 該課程教師以 `GET` 下載指定作業的繳交檔案。 | FR-8.7、EIR-11.2 |
+| `status_table(request, course_id, assignment_id)` | 該課程教師以 `GET` 查看目前成員的繳交、遲交和評分狀態。 | FR-8.11、EIR-11.1 |
+| `grade(request, course_id, assignment_id, submission_id)` | 該課程教師以 `POST` 送出 `GradeForm`。驗證分數後儲存分數與評語。 | FR-8.8、FR-8.9、FR-8.14、EIR-11.2、EIR-11.3 |
+| `publish_grades(request, course_id, assignment_id)` | 該課程教師確認後以 `POST` 更新發布狀態，學生端才顯示成績。 | FR-8.10、EIR-10.3、EIR-11.4 |
+| `AssignmentForm`、`SubmissionForm`、`GradeForm` | 分別驗證作業欄位與選填附件、必填繳交檔案、0 到該作業滿分的分數及評語輸入。 | FR-8.1、FR-8.4、FR-8.8、FR-8.9、FR-8.12、FR-8.13 |
+
+伺服器會檢查登入狀態、操作者身分和課程資格，也會確認作業和繳交紀錄屬於網址指定的課程。檢查不符時依 4.6.2 導回。檔案或分數有誤，就在對應的欄位旁顯示原因。
 
 #### 4.5.4 Component Secure Design Description
 
@@ -383,7 +426,17 @@ N/A — 見 4.6.4。
 
 #### 4.5.6 Software Requirements Mapping
 
-（待撰寫）
+| 需求 | 元件 | 設計 |
+|---|---|---|
+| FR-8.1、FR-8.2、EIR-9.3 | `AssignmentForm`、作業管理 views | 該課程教師能建立、編輯與刪除。 |
+| FR-8.3、EIR-9.1、EIR-9.2 | `assignment_list`、`assignment_detail`、`download_attachment` | 成員可查看作業，有附件時能下載。 |
+| FR-8.4～FR-8.6、EIR-10.1、EIR-10.2 | `submit`、`SubmissionForm`、`Submission.is_late` | 驗證學生上傳，重繳更新同一筆紀錄，依當前截止時間顯示遲交。 |
+| FR-8.7、EIR-11.2、EIR-14.2、EIR-15.3 | `download_submission`、檔案儲存 | 經權限檢查後以原始檔名提供下載。 |
+| FR-8.8、FR-8.9、FR-8.14、EIR-10.3、EIR-11.2、EIR-11.3 | `grade`、`GradeForm`、`assignment_detail` | 檢查分數範圍。發布後的修改立即顯示。 |
+| FR-8.10、EIR-10.3、EIR-11.4 | `publish_grades`、`Assignment.grades_published` | 教師確認發布後，學生才看到自己的分數與評語。 |
+| FR-8.11、EIR-11.1 | `status_table`、`Submission.is_late` | 按目前課程成員列出繳交、遲交、分數和未評分狀態。 |
+| FR-8.12、FR-8.13、EIR-9.4、NFR-SEC-02 | `AssignmentForm`、`SubmissionForm`、`validate_pdf`、`common.permissions` | 檢查附件或繳交檔案格式與大小，並驗證操作權限。 |
+| FR-8.15、EIR-12.1、EIR-12.2 | `delete_assignment`、共用確認對話框 | 刪除作業、重繳覆蓋與發布要先確認。刪除作業時清除繳交檔案與評分。 |
 
 ### 4.6 common
 

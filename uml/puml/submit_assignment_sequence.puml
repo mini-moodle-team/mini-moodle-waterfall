@@ -1,0 +1,40 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Microsoft JhengHei
+title 繳交作業（FR-8.4～FR-8.6）
+
+actor 學生 as S
+boundary 瀏覽器 as B
+control "登入與課程權限" as P
+control "assignments\nsubmit" as V
+participant "SubmissionForm\n與 validate_pdf" as F
+database "繳交紀錄" as D
+participant "檔案儲存" as H
+
+S -> B : 選擇 PDF 並按繳交
+opt 有既有繳交
+  B --> S : 提示將覆蓋舊檔
+  break 選擇取消
+    B --> S : 保留原繳交
+  end
+end
+B -> P : POST 作業編號與 PDF
+break 未登入或權限、歸屬不符
+  P --> B : 依規則導回
+end
+P -> V : 交給 submit 處理
+V -> F : 檢查單一 PDF 與 10 MB 上限
+F --> V : 驗證結果
+alt 檔案不符
+  V --> B : 在上傳欄位旁顯示原因
+else 檔案有效
+  V -> D : 查目前學生的既有繳交
+  D --> V : 既有紀錄或首次繳交
+  V -> H : 以隨機檔名存新檔
+  V -> D : 新增或更新檔名與繳交時間
+  opt 重繳
+    V -> H : 刪除舊檔
+  end
+  V --> B : 顯示繳交結果與遲交狀態
+end
+@enduml
