@@ -12,6 +12,7 @@
 | 版本 | 日期 | 修改者 | 修改內容 | 修改原因 |
 | --- | --- | --- | --- | --- |
 | 0.1（草稿） | 2026-12-05 | cloudberry317（RA） | 建立 SDS 骨架；完成第 1 章、4.2、4.6、第 5、6 章。 | 開始 HW5 SDS 撰寫 |
+| 0.1（草稿） | 2026-12-07 | youchentsai（QA） | 完成第 2 章（架構概觀）、第 3 章（設計決策 DD-A～DD-C）。 | HW5 Part A 要求架構概觀與至少 3 個設計決策 |
 
 ## Table of Contents
 
@@ -59,27 +60,149 @@ N/A — Mini Moodle 不是醫療器材軟體，範本列出的 ISO 14971、ISO 1
 
 ### 2.1 Architectural Style
 
-（待撰寫：Django MVT、請求流程圖 `request_flow`）
+Mini Moodle 採用 Django 的 MVT 架構（Model–View–Template），頁面由伺服器以 Django 範本產生 HTML（[R2] 第 1、2 章）。依 [R2] 第 1 章：
+ 
+- SRS 的畫面皆為一般表單與列表，不需要前後端分離，因此不使用 React 等前端框架，也不提供獨立 API；
+- 前端只使用一般 CSS 與少量 JavaScript，JavaScript 只用於密碼顯示／隱藏（EIR-1.2、EIR-2.1）與確認對話框（EIR-12.1、EIR-12.2）。
+ 
+各層的位置與職責（[R2] 第 2、5 章）：
+ 
+| 層 | 位置 | 負責 |
+| --- | --- | --- |
+| 登入檢查 | Django 的 LoginRequiredMiddleware | 所有頁面預設需要登入，只有註冊頁與登入頁例外（FR-2.5） |
+| 網址對應 | `urls.py` | 決定哪個網址交給哪個 view |
+| 權限檢查 | `common/permissions.py` | 檢查身分、課程成員資格（NFR-SEC-02），見 4.6 |
+| View | `views.py` | 接收請求、呼叫表單與資料模型、選擇要顯示的頁面 |
+| Form | `forms.py` | 檢查使用者輸入，產生錯誤訊息（例如 FR-1.4、FR-3.3、FR-8.9） |
+| Model | `models.py` | 定義資料表與資料規則，對應類別圖；所有 model 透過 Django ORM 存取資料庫 |
+| Template | `templates/` | 產生使用者看到的 HTML 頁面 |
+ 
+一次請求的處理流程如下（[R4] 請求流程圖）：
+ 
+![一次請求的處理流程](../uml/images/waterfall_request_flow_uml.png)
+ 
+原始檔：`uml/puml/request_flow.puml`
+ 
+依流程圖：
+ 
+- 依序檢查「已登入」、「網址存在」；網址包含課程編號時，再檢查「資料存在」與「身分、課程成員資格，以及資料是否屬於網址中的課程」；網址不包含課程編號時，只檢查身分。任一項不通過即導回，不另外顯示訊息（DD-9）。
+- 送出表單時，由 `forms.py` 檢查輸入：合法則寫入資料庫並導向下一個頁面；不合法則重新產生表單頁，在欄位旁顯示錯誤原因。未送出表單時，讀取頁面所需資料並產生 HTML 頁面。
+- 刪除、退出、發布成績等會變更資料的操作，只能透過頁面上的按鈕與確認對話框送出（POST），不能只靠開啟網址執行（[R2] 3.1 節）。
 
 ### 2.2 Module Structure
 
-（待撰寫：模組架構圖 `architecture`、6 個 app 的職責；頂層 `templates/` 提供共用確認對話框，對應 EIR-12.1、EIR-12.2）
+系統分為 5 個功能 app 與共用的 `common`（[R3]）。各 app 之間的相依關係如下圖（[R4] 模組架構圖）：
+ 
+![模組架構](../uml/images/waterfall_architecture_uml.png)
+ 
+原始檔：`uml/puml/architecture.puml`
+ 
+**功能模組**（職責與對應需求依 [R2] 第 3 章，相依關係依模組架構圖；詳細設計見第 4 章）：
+ 
+| 模組 | 職責 | 對應需求 | 資料模型 | 相依的其他模組（依模組架構圖） | SDS |
+| --- | --- | --- | --- | --- | --- |
+| `accounts` | 註冊、登入、登出、帳號資訊頁 | FR-1、FR-2 | User、Role | `common`（密碼規則） | 4.1 |
+| `courses` | 課程列表、建立與設定課程、課程頁、加入／退出課程、成員名單 | FR-3、FR-4、FR-5 | Course、Enrollment | `accounts`、`announcements`（課程頁列出公告）、`common`（permissions） | 4.2 |
+| `announcements` | 發布、編輯、刪除公告；公告列表顯示於課程頁 | FR-6 | Announcement | `courses`、`common`（permissions） | 4.3 |
+| `board` | 留言板，發表、編輯、刪除留言 | FR-7 | Message | `courses`、`accounts`（作者）、`common`（permissions） | 4.4 |
+| `assignments` | 作業、繳交、批改、發布成績、繳交狀況總表、檔案上傳與下載 | FR-8 | Assignment、Submission | `courses`、`accounts`（繳交的學生）、`common`（permissions、PDF 檢查）、`uploads/` | 4.5 |
+| `common` | 權限檢查、PDF 檢查、密碼規則 | NFR-SEC-01、NFR-SEC-02、FR-8.12、FR-8.13 | — | `accounts`（身分）、`courses`（課程成員資格）、`announcements`、`board`、`assignments`（資源屬於課程、留言作者） | 4.6 |
+ 
+每個功能資料夾內的檔案相同：`models.py`、`forms.py`、`views.py`、`urls.py`、`templates/`（[R2] 第 3 章）。
+ 
+**專案層級的資料夾**（[R2] 第 3 章）：
+ 
+| 資料夾 | 內容 |
+| --- | --- |
+| `config/` | 專案設定（`settings.py`、根網址 `urls.py`） |
+| `templates/` | 共用版面（`base.html`）與確認對話框；確認對話框（EIR-12.1、EIR-12.2）由各功能的頁面共用，不屬於任何功能資料夾 |
+| `static/` | CSS、JavaScript |
+| `uploads/` | 上傳的檔案（不放進 Git）；檔案不直接公開，一律透過 view 檢查權限後才傳送（[R2] 第 6 章） |
+ 
+**已知問題**（依模組架構圖的註解與 4.2.1）：
+ 
+- `common` 與 `courses`、`announcements`、`board`、`assignments` 互相相依：各 app 的 views 使用 permissions，而 permissions 需讀取各 app 的 models，檢查成員資格與資源是否屬於課程。
+- `courses` 與 `announcements` 互相相依：課程頁需列出公告（EIR-5.2），而公告屬於課程（FR-6.1）。
+ 
+這不是 Python 的循環 import，程式可以正常執行，但模組之間的耦合偏高，交由 Part B 的 AI 設計審查處理（附錄 A）。
 
 ### 2.3 Execution Environment
 
-（待撰寫：Python、Django、SQLite、桌面版 Chrome）
+| 項目 | 環境 | 依據 |
+| --- | --- | --- |
+| 程式語言 | Python 3.12 | [R2] 第 1 章 |
+| 網頁框架 | Django 5.2 LTS | [R2] 第 1 章 |
+| 資料庫 | SQLite（Python 內建，不需另外安裝資料庫伺服器） | [R2] 第 1 章、EIR-14.1 |
+| 檔案儲存 | 伺服器本機資料夾 `src/uploads/`；可用空間取決於部署環境 | [R2] 第 1、6 章、EIR-14.2、DE-3 |
+| 使用者端 | 桌面版 Chrome 最新穩定版（以測試當時的版本為準）；手機版介面不在本版範圍內 | EIR-14.3、NFR-COM-01 |
+| 使用者端裝置 | 可執行上述瀏覽器、可連上網路，並具備鍵盤與滑鼠的裝置，不需額外安裝驅動程式或軟體 | EIR-13.2 |
+| 通訊 | 透過網路以 HTTP／HTTPS 提供服務；檔案上傳與下載也透過 HTTP／HTTPS 傳輸 | EIR-15.1、EIR-15.3 |
+| 登入狀態 | 沿用 Django 預設，登入狀態兩週後逾期 | EIR-15.2、DD-6 |
+| 時區 | 台灣時間（Asia/Taipei） | DD-7 |
+| 介面語言 | 繁體中文，不提供中英文切換 | EIR-12.4、NFR-COM-02 |
+| 外部服務 | 不依賴電子郵件、第三方登入等外部服務 | EIR-14.4、DE-1、DE-2 |
+ 
+SOUP 的版本與授權見第 5 章。
 
 ---
 
 ## 3. Design Decisions and Rationale
 
-（待撰寫：至少 3 個決策，每個決策包含 Decision／Ch.5 Principle／Rationale／Trade-off）
+本章記錄三個影響整體架構的設計決策。每個決策的內容、理由與取捨都取自 [R2]、[R3]、[R4] 與本文件第 4 章；「Ch.5 Principle」為對應的 [R6] 第 5 章設計原則。SRS 未明定、但實作時必須決定的行為（DD-1～DD-9）記錄於 [R2] 第 7 章，本章不重複。
+ 
+| 編號 | 決策 | Ch.5 Principle |
+| --- | --- | --- |
+| DD-A | 權限檢查集中在 `common/permissions.py`，以裝飾器加在 view 上 | 資訊隱藏（5.3）、單一職責原則（5.6.1） |
+| DD-B | 每個功能一個 Django app，每個 app 的檔案與寫法相同 | 概念完整性（5.2）、內聚（5.4） |
+| DD-C | 繳交與留言連到 `User`，不連到 `Enrollment` | 耦合（5.5） |
 
-### 3.1 DD-A
+### 3.1 DD-A 權限檢查集中在 `common/permissions.py`
+ 
+**Decision：** 登入檢查使用 LoginRequiredMiddleware；其餘權限檢查集中在 `common/permissions.py`，以裝飾器加在 view 上（[R2] 第 1、5 章）。裝飾器檢查身分、課程成員資格、課程教師、留言作者，以及網址中的公告、留言、作業、繳交是否屬於網址中的課程（[R3]、4.6.3）。
+ 
+**Ch.5 Principle：** 資訊隱藏（5.3）、單一職責原則（5.6.1）。
+ 
+**Rationale：**
+ 
+- `common` 集中會被多個模組重複使用的檢查，讓同一條規則只寫在一個地方（4.6.1）；權限規則只寫在 `permissions.py`，修改時不需逐一修改 view（4.6.4）。
+- 所有受限制的操作都在伺服器端以裝飾器檢查，不依賴頁面是否顯示按鈕；即使頁面已隱藏某個按鈕，伺服器仍會再檢查一次，避免直接輸入網址繞過（NFR-SEC-02，[R2] 第 5 章、4.6.4）。
+- 裝飾器檢查資料是否屬於網址中的課程，避免使用者修改網址中的編號，存取或繳交到其他課程的資料（[R2] 第 5 章）。
+ 
+**Trade-off：**
+ 
+- `permissions` 需讀取各 app 的 models，檢查成員資格與資源是否屬於課程，因此 `common` 與 `courses`、`announcements`、`board`、`assignments` 互相相依，模組之間的耦合偏高（[R4] 模組架構圖註解、4.2.1、4.6.1）。
+- 多個裝飾器疊加時需全部通過（AND）；「作者或教師」這類 OR 條件無法以疊加表示，須另外以單一複合裝飾器 `message_author_or_course_teacher_required` 處理（[R3]、4.6.3）。
 
-### 3.2 DD-B
+### 3.2 DD-B 每個功能一個 Django app，檔案與寫法相同
+ 
+**Decision：** 依核心功能分為 `accounts`、`courses`、`announcements`、`board`、`assignments` 五個 app，加上共用的 `common`；每個功能資料夾內的檔案相同（`models.py`、`forms.py`、`views.py`、`urls.py`、`templates/`），只使用函式寫法的 view，程式註解標示對應的需求編號（[R2] 第 1、3 章）。
+ 
+**Ch.5 Principle：** 概念完整性（5.2）、內聚（5.4）。
+ 
+**Rationale：**
+ 
+- 技術選型與撰寫原則依「容易理解、方便在報告時說明」選擇（[R2] 第 1 章）。
+- 每個 app 對應一組核心功能與需求（例如 `board` 對應核心功能 7、FR-7.x），app 內的資料模型與主要畫面都屬於該功能（[R2] 第 3 章的對應表）。
+- 程式註解標示對應的需求編號（例如 `# FR-6.1`），可以從需求追溯到程式（[R2] 第 1 章）；第 4 章各模組的 x.6 節列出需求與 view／form／model 的對應。
+ 
+**Trade-off：**
+ 
+- 課程頁需列出公告（EIR-5.2），而公告屬於課程（FR-6.1），因此 `courses` 與 `announcements` 互相相依（[R4] 模組架構圖註解、4.2.1）。公告列表由 `courses` 的 `course_page` 顯示，`announcements` 只提供發布、編輯、刪除（[R3]）。
 
-### 3.3 DD-C
+### 3.3 DD-C 繳交與留言連到 `User`，不連到 `Enrollment`
+ 
+**Decision：** `Submission` 連到 `Assignment` 與繳交的學生（`User`），`Message` 連到 `Course` 與作者（`User`），兩者都不連到 `Enrollment`（[R2] 第 4 章、[R4] 類別圖）。學生退出課程時只刪除 `Enrollment`（[R3]、4.2.2）。
+ 
+**Ch.5 Principle：** 耦合（5.5）。
+ 
+**Rationale：**
+ 
+- FR-4.8 要求學生退出課程後，保留已繳交的作業與已發表的留言。繳交與留言不連到 `Enrollment`，所以退出課程時只刪除 `Enrollment`，繳交與留言都會保留（[R2] 第 4 章、4.2.1）。
+ 
+**Trade-off：**
+ 
+- 已退出學生的繳交仍保留在系統中，因此繳交狀況總表須另外決定是否列出已退出的學生：依 DD-3，只列出目前的課程成員；已退出學生的資料保留，重新加入後再次顯示。
+- 留言保留後，權限檢查須同時考慮課程成員資格與留言作者：編輯留言須同時為課程成員與留言作者（`member_required` ＋ `message_author_required`，[R3]、4.6.3）。
 
 ---
 
