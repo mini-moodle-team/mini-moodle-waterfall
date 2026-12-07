@@ -111,7 +111,9 @@ src/
 | `announcements` | 6 公告 | FR-6.x | Announcement | 公告表單；公告列表顯示於課程頁（EIR-7） |
 | `board` | 7 留言板 | FR-7.x | Message | 留言板（EIR-8） |
 | `assignments` | 8 作業 | FR-8.x | Assignment、Submission | 作業列表、作業內容、繳交、繳交狀況總表、批改（EIR-9 ～ EIR-11） |
-| `common` | 共用 | NFR-SEC-01、NFR-SEC-02、FR-8.12、FR-8.13 | — | 確認對話框（EIR-12） |
+| `common` | 共用 | NFR-SEC-01、NFR-SEC-02、FR-8.12、FR-8.13 | — | — |
+
+確認對話框（EIR-12.1、EIR-12.2）屬於頂層 `templates/`，由各功能的頁面共用，不屬於任何功能資料夾。
 
 ### 3.1 網址規劃
 
@@ -125,9 +127,12 @@ src/
 | `/` | 課程列表 | FR-3.9 |
 | `/courses/new/` | 建立課程（教師） | FR-3.1 ～ FR-3.4 |
 | `/courses/manage/` | 管理課程：以課碼加入、退出（學生） | FR-4.1 ～ FR-4.6 |
+| `/courses/manage/join/` | 以課碼加入課程（學生，POST） | FR-4.1 ～ FR-4.5 |
 | `/courses/<id>/` | 課程頁（課程資訊、課碼、公告） | FR-3.10、FR-3.11、FR-6.3 |
+| `/courses/<id>/withdraw/` | 退出課程（學生，POST） | FR-4.6、FR-4.8 |
 | `/courses/<id>/settings/` | 課程設定（教師） | FR-3.7、FR-3.8 |
-| `/courses/<id>/members/` | 成員名單、新增學生（教師） | FR-5.x |
+| `/courses/<id>/members/` | 成員名單 | FR-5.1、FR-5.2 |
+| `/courses/<id>/members/add/` | 新增學生（教師） | FR-5.3 ～ FR-5.5 |
 | `/courses/<id>/announcements/...` | 發布、編輯、刪除公告（教師） | FR-6.1、FR-6.2 |
 | `/courses/<id>/board/...` | 留言板、發表、編輯、刪除留言 | FR-7.x |
 | `/courses/<id>/assignments/...` | 作業列表、作業內容、建立、編輯、刪除 | FR-8.1 ～ FR-8.3 |
