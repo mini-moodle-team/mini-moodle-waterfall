@@ -53,9 +53,9 @@ SRS 未指定技術選型，由 SD 在設計階段決定（DE-4）。選擇原�
 
 採用 Django 的 MVT 架構（Model–View–Template）。每個功能的請求都依相同路徑處理：
 
-![一次請求的處理流程](../uml/images/waterfall_architecture_uml.png)
+![一次請求的處理流程](../uml/images/waterfall_request_flow_uml.png)
 
-原始檔：`uml/puml/architecture.puml`
+原始檔：`uml/puml/request_flow.puml`
 
 | 層 | 檔案 | 負責 |
 | --- | --- | --- |
@@ -98,6 +98,12 @@ src/
 
 每個功能資料夾內的檔案相同：`models.py`、`forms.py`、`views.py`、`urls.py`、`templates/`。
 
+各資料夾之間的相依關係如下圖：
+
+![模組架構](../uml/images/waterfall_architecture_uml.png)
+
+原始檔：`uml/puml/architecture.puml`
+
 | 資料夾 | 核心功能 | 對應 FR | 資料模型 | 主要畫面 |
 | --- | --- | --- | --- | --- |
 | `accounts` | 1 註冊、2 登入 | FR-1.x、FR-2.x | User | 註冊頁、登入頁、帳號資訊頁（EIR-1、EIR-2） |
@@ -105,7 +111,9 @@ src/
 | `announcements` | 6 公告 | FR-6.x | Announcement | 公告表單；公告列表顯示於課程頁（EIR-7） |
 | `board` | 7 留言板 | FR-7.x | Message | 留言板（EIR-8） |
 | `assignments` | 8 作業 | FR-8.x | Assignment、Submission | 作業列表、作業內容、繳交、繳交狀況總表、批改（EIR-9 ～ EIR-11） |
-| `common` | 共用 | NFR-SEC-01、NFR-SEC-02、FR-8.12、FR-8.13 | — | 確認對話框（EIR-12） |
+| `common` | 共用 | NFR-SEC-01、NFR-SEC-02、FR-8.12、FR-8.13 | — | — |
+
+確認對話框（EIR-12.1、EIR-12.2）屬於頂層 `templates/`，由各功能的頁面共用，不屬於任何功能資料夾。
 
 ### 3.1 網址規劃
 
@@ -119,9 +127,12 @@ src/
 | `/` | 課程列表 | FR-3.9 |
 | `/courses/new/` | 建立課程（教師） | FR-3.1 ～ FR-3.4 |
 | `/courses/manage/` | 管理課程：以課碼加入、退出（學生） | FR-4.1 ～ FR-4.6 |
+| `/courses/manage/join/` | 以課碼加入課程（學生，POST） | FR-4.1 ～ FR-4.5 |
 | `/courses/<id>/` | 課程頁（課程資訊、課碼、公告） | FR-3.10、FR-3.11、FR-6.3 |
+| `/courses/<id>/withdraw/` | 退出課程（學生，POST） | FR-4.6、FR-4.8 |
 | `/courses/<id>/settings/` | 課程設定（教師） | FR-3.7、FR-3.8 |
-| `/courses/<id>/members/` | 成員名單、新增學生（教師） | FR-5.x |
+| `/courses/<id>/members/` | 成員名單 | FR-5.1、FR-5.2 |
+| `/courses/<id>/members/add/` | 新增學生（教師） | FR-5.3 ～ FR-5.5 |
 | `/courses/<id>/announcements/...` | 發布、編輯、刪除公告（教師） | FR-6.1、FR-6.2 |
 | `/courses/<id>/board/...` | 留言板、發表、編輯、刪除留言 | FR-7.x |
 | `/courses/<id>/assignments/...` | 作業列表、作業內容、建立、編輯、刪除 | FR-8.1 ～ FR-8.3 |
