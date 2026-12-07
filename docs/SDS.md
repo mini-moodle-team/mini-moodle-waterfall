@@ -44,7 +44,7 @@
 | --- | --- | --- |
 | [R1] | `docs/SRS.md` | Software Requirements Specification v1.0 |
 | [R2] | `docs/architecture.md` | Architecture（架構設計文件） |
-| [R3] | `docs/module-list.md` | Mini Moodle 模組清單（設計 v1）；見 [PR #8](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/8) |
+| [R3] | `docs/module-list.md` | Mini Moodle 模組清單（設計 v1） |
 | [R4] | `uml/puml/`、`uml/images/` | UML 原始檔與渲染後的圖：使用案例圖、類別圖、活動圖、請求流程圖、模組架構圖、循序圖 |
 | [R5] | `docs/elicitation-notes/decision-table.md` | 需求決定表（需求獲取階段結果） |
 | [R6] | — | M. T. Valente, *Software Engineering: A Modern Approach*, 2024（課程教科書；第 3 章引用其 Ch.5 設計原則） |
@@ -63,7 +63,7 @@ N/A — Mini Moodle 不是醫療器材軟體，範本列出的 ISO 14971、ISO 1
 
 ### 2.2 Module Structure
 
-（待撰寫：模組架構圖 `architecture`、6 個 app 的職責）
+（待撰寫：模組架構圖 `architecture`、6 個 app 的職責；頂層 `templates/` 提供共用確認對話框，對應 EIR-12.1、EIR-12.2）
 
 ### 2.3 Execution Environment
 
@@ -155,7 +155,7 @@ N/A — 見 4.6.4。
 | `common.permissions` | 所有 view 的身分與成員資格檢查 |
 | `announcements.Announcement` | 課程頁需列出該課程的所有公告（FR-6.3、EIR-5.2） |
 
-已知問題：`courses ↔ common`（`common.permissions` 需要讀取 `Course`、`Enrollment`）與 `courses ↔ announcements`（課程頁讀取公告，而公告屬於課程）兩組模組互相相依。這不是 Python 的循環 import，程式可以正常執行，但模組之間的耦合偏高，交由 Part B 的 AI 設計審查處理（附錄 A）。
+已知問題：`common` 與 `courses`、`announcements`、`board`、`assignments` 互相相依（各 app 的 view 使用 `common.permissions`，而 `permissions` 需要讀取各 app 的 model，檢查成員資格與資源是否屬於課程）；`courses ↔ announcements` 也互相相依（課程頁讀取公告，而公告屬於課程）。這不是 Python 的循環 import，程式可以正常執行，但模組之間的耦合偏高，交由 Part B 的 AI 設計審查處理（附錄 A）。
 
 #### 4.2.2 Workflows and Algorithms
 
@@ -172,9 +172,11 @@ N/A — 見 4.6.4。
 | 1 | 使用者已登入 | 導向登入頁（LoginRequiredMiddleware） | FR-2.5 |
 | 2 | 使用者身分為學生 | 導回課程列表（`student_required`） | FR-4.1 |
 | 3 | 課碼存在 | 顯示「查無此課程」 | FR-4.3 |
-| 4 | 課碼未被暫停 | 顯示「此課碼目前無法使用」 | FR-4.4 |
-| 5 | 學生尚未加入此課程 | 顯示「你已在此課程中」 | FR-4.5 |
-| — | 以上皆通過 | 建立 `Enrollment`，顯示成功訊息，課程列入已加入課程 | FR-4.2、EIR-3.6 |
+| 4 | 學生尚未加入此課程 | 顯示「你已在此課程中」 | FR-4.5 |
+| 5 | 課碼未被暫停 | 顯示「此課碼目前無法使用」 | FR-4.4 |
+| — | 以上皆通過 | 建立 `Enrollment`，導回「管理課程」頁並顯示成功訊息，課程列入已加入課程 | FR-4.2、EIR-3.6 |
+
+「學生尚未加入」排在「課碼未被暫停」之前：已加入的學生輸入已暫停的課碼時，應顯示「你已在此課程中」，而不是「此課碼目前無法使用」，以免學生誤以為自己無法進入課程。
 
 第 3～5 項由 `JoinForm` 檢查，view 只在表單合法時建立 `Enrollment`。
 
@@ -204,10 +206,10 @@ N/A — 見 4.6.4。
 | `course_page(request, course_id)` | `/courses/<id>/` | GET | `member_required` | — | 顯示課程資訊、課碼、所有公告；只向該課程教師顯示課碼狀態與「課程設定」入口 | FR-3.10、FR-3.11、FR-6.3、EIR-5.1～EIR-5.4 |
 | `course_settings(request, course_id)` | `/courses/<id>/settings/` | GET、POST | `course_teacher_required` | `CourseSettingsForm`（名稱、說明）、暫停／恢復課碼 | 儲存後回到課程頁 | FR-3.7、FR-3.8 |
 | `manage_courses(request)` | `/courses/manage/` | GET | `student_required` | — | 顯示課碼輸入欄位與已加入課程（含退出按鈕） | EIR-3.4 |
-| `join_course(request)` | 由「管理課程」頁送出 | POST | `student_required` | `JoinForm`（課碼） | 建立 `Enrollment`，顯示成功訊息 | FR-4.1～FR-4.5 |
-| `withdraw(request, course_id)` | 由「管理課程」頁送出 | POST | `student_required`、`member_required` | — | 刪除 `Enrollment`，回到「管理課程」頁 | FR-4.6、FR-4.8 |
+| `join_course(request)` | `/courses/manage/join/` | POST | `student_required` | `JoinForm`（課碼） | 建立 `Enrollment`，導回「管理課程」頁（`/courses/manage/`）並顯示成功訊息 | FR-4.1～FR-4.5、EIR-3.6 |
+| `withdraw(request, course_id)` | `/courses/<id>/withdraw/` | POST | `student_required`、`member_required` | — | 刪除 `Enrollment`，回到「管理課程」頁 | FR-4.6、FR-4.8 |
 | `member_list(request, course_id)` | `/courses/<id>/members/` | GET | `member_required` | — | 顯示成員的姓名、帳號、身分；只向該課程教師顯示「新增學生」 | FR-5.1、FR-5.2、EIR-6.1、EIR-6.2 |
-| `add_student(request, course_id)` | `/courses/<id>/members/` 的新增學生表單 | GET、POST | `course_teacher_required` | `AddStudentForm`（學生帳號） | 建立 `Enrollment`，回到成員名單 | FR-5.3～FR-5.5 |
+| `add_student(request, course_id)` | `/courses/<id>/members/add/` | GET、POST | `course_teacher_required` | `AddStudentForm`（學生帳號） | 建立 `Enrollment`，回到成員名單 | FR-5.3～FR-5.5 |
 
 **Form：**
 
@@ -215,7 +217,7 @@ N/A — 見 4.6.4。
 | --- | --- | --- | --- | --- |
 | `CourseCreateForm` | 課程名稱、課程說明、系所代碼 | — | 系所代碼為 2 個大寫英文字母 | FR-3.2、FR-3.3 |
 | `CourseSettingsForm` | 課程名稱、課程說明 | — | 不包含系所代碼，編輯課程時無法修改系所代碼與課碼 | FR-3.7 |
-| `JoinForm` | 課碼 | 目前登入的 `user`，用來檢查學生是否已加入 | 課碼存在、未暫停、學生尚未加入 | FR-4.3～FR-4.5 |
+| `JoinForm` | 課碼 | 目前登入的 `user`，用來檢查學生是否已加入 | 課碼存在、學生尚未加入、未暫停 | FR-4.3～FR-4.5 |
 | `AddStudentForm` | 學生帳號 | 目前的 `course`，用來檢查學生是否已在課程中 | 帳號存在且為學生、學生尚未在課程中 | FR-5.4、FR-5.5 |
 
 非欄位輸入不是畫面上的欄位，由 view 建立 Form 時傳入，例如 `JoinForm(request.POST, user=request.user)`、`AddStudentForm(request.POST, course=course)`。
@@ -229,7 +231,7 @@ N/A — 見 4.6.4。
 **錯誤處理：**
 
 - 表單輸入不合法：重新顯示表單，在欄位旁以繁體中文文字顯示原因（EIR-3.5、EIR-4.2、EIR-6.3、EIR-12.4）；系所代碼錯誤時另以紅色邊框標示欄位（EIR-4.2）。
-- 沒有權限、課程不存在：不顯示錯誤頁，依 DD-9 導回課程頁或課程列表（4.6.2）。
+- 沒有權限或資料不存在：不顯示錯誤頁，依 DD-9 導回：不是課程成員，或課程、資料不存在時，導回課程列表；是課程成員但沒有權限時，導回該課程的課程頁（4.6.2）。
 
 **效能：** SRS 未設定回應時間與同時使用人數（SRS 4.8），本模組沒有效能要求。
 
@@ -357,14 +359,12 @@ N/A — 見 4.6.4。
 | 子模組 | 內容 | 使用者 | 對應需求 |
 | --- | --- | --- | --- |
 | `permissions.py` | 身分、課程成員資格、課程教師、留言作者的檢查函式與裝飾器 | `courses`、`announcements`、`board`、`assignments` 的 view | NFR-SEC-02 |
-| PDF 檢查 | `validate_pdf(file)` | `assignments` 的 `SubmissionForm` | FR-8.12、FR-8.13 |
+| PDF 檢查 | `validate_pdf(file)` | `assignments` 的 `AssignmentForm`（有上傳附件時）、`SubmissionForm` | FR-8.12、FR-8.13 |
 | 密碼規則 | `validate_password_rule(password)` | `accounts` 的 `RegisterForm` | NFR-SEC-01 |
-
-此外，`common` 也提供共用的確認對話框（EIR-12）。
 
 **登入檢查不在 `common`**：「是否已登入」使用 Django 內建的 LoginRequiredMiddleware，在專案設定中統一開啟，註冊頁與登入頁例外（FR-2.5）。`common/permissions.py` 只負責登入以外的權限檢查。
 
-**與其他模組的相依關係：** `permissions.py` 需要讀取 `accounts.User` 的身分與 `courses` 的 `Course`、`Enrollment`，因此和 `courses` 互相相依（見 4.2.1 的已知問題）。
+**與其他模組的相依關係：** `permissions.py` 需要讀取 `accounts.User` 的身分、`courses` 的 `Course`、`Enrollment`（成員資格），以及 `announcements.Announcement`、`board.Message`、`assignments.Assignment`、`Submission`（檢查資源是否屬於課程、留言作者），因此和 `courses`、`announcements`、`board`、`assignments` 互相相依（見模組架構圖 [R4] 與 4.2.1 的已知問題）。
 
 #### 4.6.2 Workflows and Algorithms
 
@@ -376,6 +376,8 @@ N/A — 見 4.6.4。
 | 2 | 網址中的課程與資料（公告、留言、作業、繳交）存在 | 導回課程列表 |
 | 3 | 身分（教師／學生）、課程成員資格、課程教師、留言作者，依裝飾器而定 | 不是課程成員：導回課程列表；是課程成員但沒有權限：導回該課程的課程頁 |
 | 4 | 網址中的公告、留言、作業、繳交屬於網址中的課程 | 導回該課程的課程頁（不是成員則導回課程列表） |
+
+第 2、4 項只適用於網址包含課程編號的請求（使用 `member_required`、`course_teacher_required`、`message_author_required`、`message_author_or_course_teacher_required`）；網址沒有課程編號的請求（使用 `teacher_required`、`student_required`）只檢查第 1、3 項。
 
 第 4 項防止使用者修改網址中的編號，存取或繳交到其他課程的資料。即使頁面已隱藏某個按鈕，伺服器仍會再檢查一次（NFR-SEC-02）。
 
@@ -416,6 +418,9 @@ N/A — 見 4.6.4。
 | `member_required` | 該課程的成員 | 導回課程列表 | FR-4.7 |
 | `course_teacher_required` | 該課程的教師 | 導回該課程的課程頁 | FR-3.6～FR-3.8、FR-5.3、FR-6.x、FR-7.5、FR-8.x |
 | `message_author_required` | 留言作者 | 導回該課程的課程頁 | FR-7.4 |
+| `message_author_or_course_teacher_required` | 留言作者或該課程的教師，其一即可 | 導回該課程的課程頁 | FR-7.4、FR-7.5 |
+
+多個裝飾器疊加時需全部通過（AND），例如 `edit_message` 使用 `member_required` 與 `message_author_required`；「作者或教師」這類 OR 條件以單一複合裝飾器 `message_author_or_course_teacher_required` 處理（`delete_message`）。
 
 **驗證函式**（不合法時拋出 Django 的 `ValidationError`，由呼叫的 form 顯示在欄位旁）：
 
@@ -439,8 +444,8 @@ N/A — 見 4.6.4。
 | NFR-SEC-02 權限檢查 | 所有受限制的操作都在伺服器端以裝飾器檢查，不依賴頁面是否顯示按鈕；權限規則只寫在 `permissions.py`，修改時不需逐一修改 view |
 | NFR-SEC-02 網址竄改 | 裝飾器檢查網址中的公告、留言、作業、繳交是否屬於網址中的課程（4.6.2 第 4 項） |
 | NFR-SEC-01 密碼規則 | `validate_password_rule()` 只在一處定義，`RegisterForm` 呼叫（DD-5） |
-| FR-8.12、FR-8.13 上傳檔案 | `validate_pdf()` 只在一處定義，`SubmissionForm` 呼叫（DD-8）；檔案以隨機檔名儲存、不直接公開，下載一律經過權限檢查（[R2] 第 6 章，見 4.5.4） |
-| 會變更資料的操作 | 刪除、退出、發布成績等只接受 POST，並先顯示確認對話框（EIR-12.1），不能只靠開啟網址執行 |
+| FR-8.12、FR-8.13 上傳檔案 | `validate_pdf()` 只在一處定義，`AssignmentForm`（有上傳附件時）與 `SubmissionForm` 呼叫（DD-4、DD-8）；檔案以隨機檔名儲存、不直接公開，下載一律經過權限檢查（[R2] 第 6 章，見 4.5.4） |
+| 會變更資料的操作 | 刪除、退出、發布成績等只接受 POST，不能只靠開啟網址執行 |
 
 NFR-SEC-03（登入失敗訊息不透露帳號是否存在）由 `accounts` 的 `login_view` 實作，見 4.1.4。密碼雜湊與登入逾期沿用 Django 預設（DD-6）。
 
@@ -459,8 +464,8 @@ N/A — `common` 的函式只供系統內的 view 與 form 呼叫，不直接對
 | FR-4.1、FR-8.4 | `student_required` | 只有學生能加入課程、繳交作業 |
 | FR-4.7 | `member_required` | 只有課程成員能進入課程頁面 |
 | FR-7.4 | `message_author_required` | 只有作者能編輯自己的留言 |
-| FR-8.12、FR-8.13 | `validate_pdf()` | 由 `assignments.SubmissionForm` 呼叫 |
-| EIR-12.1、EIR-12.2 | 共用確認對話框 | 破壞性操作前確認 |
+| FR-7.4、FR-7.5 | `message_author_or_course_teacher_required` | 留言作者或該課程的教師可以刪除留言 |
+| FR-8.12、FR-8.13 | `validate_pdf()` | 由 `assignments.AssignmentForm`（有上傳附件時）與 `SubmissionForm` 呼叫 |
 
 ---
 
