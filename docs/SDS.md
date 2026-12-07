@@ -100,15 +100,30 @@ N/A — Mini Moodle 不是醫療器材軟體，範本列出的 ISO 14971、ISO 1
 
 #### 4.1.1 Component Design Description
 
-（待撰寫）
+帳號模組處理註冊、登入、帳號資訊和登出（FR-1、FR-2）。`User` 記錄帳號、姓名、身分和密碼雜湊。帳號不能重複。使用者在註冊時選教師（`TEACHER`）或學生（`STUDENT`），之後不能更改身分。登入驗證和登入狀態交給 Django，註冊時由 `RegisterForm` 呼叫 `common` 的密碼檢查。其他模組透過 `User` 找到對應的使用者。
 
 #### 4.1.2 Workflows and Algorithms
 
-（待撰寫：「登入」循序圖）
+**註冊。** 使用者填寫帳號、密碼、確認密碼、姓名和身分。`RegisterForm` 檢查欄位是否填齊、身分是否有效、密碼是否合規且兩次相同，以及帳號是否已有人使用。有錯就把原因寫在欄位旁，並加上紅框。全部通過後建立 `User`，由 Django 儲存密碼雜湊，再回到登入頁。
+
+**登入。** 使用者用帳號和密碼登入。`login_view` 從 `LoginForm` 取出帳密，交給 Django 驗證。成功就建立登入狀態，進入課程列表。查無帳號或密碼錯誤時都留在登入頁，只顯示「帳號或密碼錯誤」，兩個欄位都不另外標示。
+
+![登入循序圖](../uml/images/waterfall_login_sequence_uml.png)
+
+原始檔 `uml/puml/login_sequence.puml`。
+
+**帳號資訊與登出。** `account_page` 顯示本人的帳號資訊和登出按鈕。按下登出後，`logout_view` 清除登入狀態。這時再開啟需要登入的頁面，`LoginRequiredMiddleware` 會導回登入頁。
 
 #### 4.1.3 Component Interfaces
 
-（待撰寫）
+| 介面 | 輸入與行為 | 對應需求 |
+|---|---|---|
+| `register(request)` | `GET /register/` 顯示註冊表單。`POST` 送出表單，通過檢查後建立帳號並導向 `/login/`。 | FR-1.1～FR-1.8 |
+| `login_view(request)` | `GET /login/` 顯示登入表單。`POST` 驗證帳密，成功導向 `/`，失敗顯示「帳號或密碼錯誤」。 | FR-2.1～FR-2.3 |
+| `account_page(request)` | 已登入者以 `GET /account/` 查看自己的帳號資訊及登出按鈕。頁面無法更改身分。 | FR-1.3、EIR-2.3 |
+| `logout_view(request)` | 已登入者以 `POST /logout/` 登出。 | FR-2.4、EIR-15.2 |
+| `RegisterForm` | 檢查必填欄位、身分、密碼規則、確認密碼和帳號是否重複。 | FR-1.1～FR-1.7、NFR-SEC-01 |
+| `LoginForm` | 接收帳號與密碼。登入和註冊頁的密碼欄位預設遮蔽，可切換顯示。 | FR-2.1、EIR-1.2、EIR-2.1 |
 
 #### 4.1.4 Component Secure Design Description
 
@@ -125,7 +140,14 @@ N/A — 見 4.6.4。
 
 #### 4.1.6 Software Requirements Mapping
 
-（待撰寫）
+| 需求 | 元件 | 設計 |
+|---|---|---|
+| FR-1.1～FR-1.3、EIR-1.1、EIR-1.2、EIR-1.4 | `RegisterForm`、`User`、帳號頁 | 註冊時選教師或學生，註冊後不能改。密碼預設遮蔽。 |
+| FR-1.4～FR-1.7、EIR-1.3、NFR-SEC-01 | `RegisterForm`、`User.account`、`validate_password_rule` | 輸入有誤時在欄位旁顯示原因。資料庫限制帳號不得重複。 |
+| FR-1.8、EIR-1.5 | `register` | 註冊成功後回到登入頁。 |
+| FR-2.1～FR-2.3、EIR-2.1、EIR-2.2、EIR-2.4、NFR-SEC-03 | `LoginForm`、`login_view`、Django 驗證 | 帳密正確就進課程列表，驗證失敗一律顯示同一句錯誤訊息。 |
+| FR-2.4、EIR-2.3、EIR-15.2 | `account_page`、`logout_view`、Django session | 帳號頁可以登出。登入狀態維持到登出或逾期。 |
+| FR-2.5、NFR-SEC-02 | `LoginRequiredMiddleware` | 註冊和登入頁可以直接開啟，其餘頁面須先登入。 |
 
 ### 4.2 courses
 
@@ -269,15 +291,24 @@ N/A — 見 4.6.4。
 
 #### 4.3.1 Component Design Description
 
-（待撰寫）
+公告模組處理新增、編輯和刪除。每筆 `Announcement` 屬於一門課程，記錄 `course`、`title`、`body` 和發布時間 `created_at`。公告列表在 `courses.course_page` 顯示。修改公告前，`common.permissions` 會確認操作者的權限，也會檢查公告是否屬於網址中的課程。
 
 #### 4.3.2 Workflows and Algorithms
 
-（待撰寫）
+該課程的教師填好標題和內容，按「發布」，`create_announcement` 檢查權限和表單後，把公告存到這門課程。編輯時依課程和公告編號找出原公告，表單通過檢查才儲存。刪除前會跳出確認視窗。按取消就保留原公告。按確認後，伺服器再檢查教師權限與公告歸屬，通過才刪除。
+
+課程成員在課程頁可以看到該課程的所有公告，依 `created_at` 由新到舊排列。只有該課程教師會看到發布、編輯和刪除按鈕。公告只顯示在課程頁，系統不另外寄信、簡訊或推播。
 
 #### 4.3.3 Component Interfaces
 
-（待撰寫）
+| 介面 | 輸入與行為 | 對應需求 |
+|---|---|---|
+| `create_announcement(request, course_id)` | 該課程教師以 `GET` 開啟表單，用 `POST` 送出標題和內容。表單通過檢查就建立公告。 | FR-6.1、FR-6.4、EIR-7.2 |
+| `edit_announcement(request, course_id, announcement_id)` | 該課程教師以 `GET` 查看原公告，用 `POST` 儲存修改。公告須屬於這門課程。 | FR-6.2、FR-6.4、EIR-7.2 |
+| `delete_announcement(request, course_id, announcement_id)` | 該課程教師確認後，以 `POST` 刪除這門課程的公告。 | FR-6.2、FR-6.4、EIR-12.1、EIR-12.2 |
+| `courses.course_page(request, course_id)` | 課程成員以 `GET` 查看全部公告，由新到舊排列。 | FR-6.3、EIR-5.2、EIR-7.1 |
+
+新增、編輯和刪除的網址都在 `/courses/<id>/announcements/...` 下，見架構文件第 3.1 節。表單有誤就顯示原因，原資料保留。權限不足或公告屬於其他課程時，依 4.6.2 導回。
 
 #### 4.3.4 Component Secure Design Description
 
@@ -289,7 +320,11 @@ N/A — 見 4.6.4。
 
 #### 4.3.6 Software Requirements Mapping
 
-（待撰寫）
+| 需求 | 元件 | 設計 |
+|---|---|---|
+| FR-6.1、FR-6.2、FR-6.4、EIR-7.2、NFR-SEC-02 | 公告寫入 views、`course_teacher_required` | 只有該課程教師能發布、編輯和刪除公告。 |
+| FR-6.3、EIR-5.2、EIR-7.1、EIR-15.5 | `courses.course_page`、`Announcement.created_at` | 課程頁列出全部公告，由新到舊排列，不另外通知。 |
+| EIR-12.1、EIR-12.2 | 共用確認對話框、`delete_announcement` | 確認才刪除。取消時保留原公告。 |
 
 ### 4.4 board
 

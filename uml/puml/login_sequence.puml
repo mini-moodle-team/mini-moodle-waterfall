@@ -1,0 +1,25 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Microsoft JhengHei
+title 登入（FR-2.1～FR-2.3）
+
+actor 使用者 as U
+boundary 瀏覽器 as B
+control "accounts\nlogin_view / LoginForm" as V
+participant "Django 驗證與 session" as A
+database "User" as D
+
+U -> B : 輸入帳號與密碼
+B -> V : POST /login/
+V -> A : 驗證帳密
+A -> D : 依帳號取得使用者資料
+D --> A : 使用者資料或查無帳號
+A --> V : 回傳驗證結果
+
+alt 驗證成功
+  V -> A : 建立登入狀態
+  V --> B : 導向課程列表
+else 帳號不存在或密碼錯誤
+  V --> B : 顯示「帳號或密碼錯誤」
+end
+@enduml
