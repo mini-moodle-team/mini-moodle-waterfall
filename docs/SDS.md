@@ -100,15 +100,30 @@ N/A — Mini Moodle 不是醫療器材軟體，範本列出的 ISO 14971、ISO 1
 
 #### 4.1.1 Component Design Description
 
-（待撰寫）
+帳號模組處理註冊、登入、帳號資訊和登出（FR-1、FR-2）。`User` 記錄帳號、姓名、身分和密碼雜湊。帳號不能重複。使用者在註冊時選教師（`TEACHER`）或學生（`STUDENT`），之後不能更改身分。登入驗證和登入狀態交給 Django，註冊時由 `RegisterForm` 呼叫 `common` 的密碼檢查。其他模組透過 `User` 找到對應的使用者。
 
 #### 4.1.2 Workflows and Algorithms
 
-（待撰寫：「登入」循序圖）
+**註冊。** 使用者填寫帳號、密碼、確認密碼、姓名和身分。`RegisterForm` 檢查欄位是否填齊、身分是否有效、密碼是否合規且兩次相同，以及帳號是否已有人使用。有錯就把原因寫在欄位旁，並加上紅框。全部通過後建立 `User`，由 Django 儲存密碼雜湊，再回到登入頁。
+
+**登入。** 使用者用帳號和密碼登入。`login_view` 從 `LoginForm` 取出帳密，交給 Django 驗證。成功就建立登入狀態，進入課程列表。查無帳號或密碼錯誤時都留在登入頁，只顯示「帳號或密碼錯誤」，兩個欄位都不另外標示。
+
+![登入循序圖](../uml/images/waterfall_login_sequence_uml.png)
+
+原始檔 `uml/puml/login_sequence.puml`。
+
+**帳號資訊與登出。** `account_page` 顯示本人的帳號資訊和登出按鈕。按下登出後，`logout_view` 清除登入狀態。這時再開啟需要登入的頁面，`LoginRequiredMiddleware` 會導回登入頁。
 
 #### 4.1.3 Component Interfaces
 
-（待撰寫）
+| 介面 | 輸入與行為 | 對應需求 |
+|---|---|---|
+| `register(request)` | `GET /register/` 顯示註冊表單。`POST` 送出表單，通過檢查後建立帳號並導向 `/login/`。 | FR-1.1～FR-1.8 |
+| `login_view(request)` | `GET /login/` 顯示登入表單。`POST` 驗證帳密，成功導向 `/`，失敗顯示「帳號或密碼錯誤」。 | FR-2.1～FR-2.3 |
+| `account_page(request)` | 已登入者以 `GET /account/` 查看自己的帳號資訊及登出按鈕。頁面無法更改身分。 | FR-1.3、EIR-2.3 |
+| `logout_view(request)` | 已登入者以 `POST /logout/` 登出。 | FR-2.4、EIR-15.2 |
+| `RegisterForm` | 檢查必填欄位、身分、密碼規則、確認密碼和帳號是否重複。 | FR-1.1～FR-1.7、NFR-SEC-01 |
+| `LoginForm` | 接收帳號與密碼。登入和註冊頁的密碼欄位預設遮蔽，可切換顯示。 | FR-2.1、EIR-1.2、EIR-2.1 |
 
 #### 4.1.4 Component Secure Design Description
 
@@ -125,7 +140,14 @@ N/A — 見 4.6.4。
 
 #### 4.1.6 Software Requirements Mapping
 
-（待撰寫）
+| 需求 | 元件 | 設計 |
+|---|---|---|
+| FR-1.1～FR-1.3、EIR-1.1、EIR-1.2、EIR-1.4 | `RegisterForm`、`User`、帳號頁 | 註冊時選教師或學生，註冊後不能改。密碼預設遮蔽。 |
+| FR-1.4～FR-1.7、EIR-1.3、NFR-SEC-01 | `RegisterForm`、`User.account`、`validate_password_rule` | 輸入有誤時在欄位旁顯示原因。資料庫限制帳號不得重複。 |
+| FR-1.8、EIR-1.5 | `register` | 註冊成功後回到登入頁。 |
+| FR-2.1～FR-2.3、EIR-2.1、EIR-2.2、EIR-2.4、NFR-SEC-03 | `LoginForm`、`login_view`、Django 驗證 | 帳密正確就進課程列表，驗證失敗一律顯示同一句錯誤訊息。 |
+| FR-2.4、EIR-2.3、EIR-15.2 | `account_page`、`logout_view`、Django session | 帳號頁可以登出。登入狀態維持到登出或逾期。 |
+| FR-2.5、NFR-SEC-02 | `LoginRequiredMiddleware` | 註冊和登入頁可以直接開啟，其餘頁面須先登入。 |
 
 ### 4.2 courses
 
@@ -269,15 +291,24 @@ N/A — 見 4.6.4。
 
 #### 4.3.1 Component Design Description
 
-（待撰寫）
+公告模組處理新增、編輯和刪除。每筆 `Announcement` 屬於一門課程，記錄 `course`、`title`、`body` 和發布時間 `created_at`。公告列表在 `courses.course_page` 顯示。修改公告前，`common.permissions` 會確認操作者的權限，也會檢查公告是否屬於網址中的課程。
 
 #### 4.3.2 Workflows and Algorithms
 
-（待撰寫）
+該課程的教師填好標題和內容，按「發布」，`create_announcement` 檢查權限和表單後，把公告存到這門課程。編輯時依課程和公告編號找出原公告，表單通過檢查才儲存。刪除前會跳出確認視窗。按取消就保留原公告。按確認後，伺服器再檢查教師權限與公告歸屬，通過才刪除。
+
+課程成員在課程頁可以看到該課程的所有公告，依 `created_at` 由新到舊排列。只有該課程教師會看到發布、編輯和刪除按鈕。公告只顯示在課程頁，系統不另外寄信、簡訊或推播。
 
 #### 4.3.3 Component Interfaces
 
-（待撰寫）
+| 介面 | 輸入與行為 | 對應需求 |
+|---|---|---|
+| `create_announcement(request, course_id)` | 該課程教師以 `GET` 開啟表單，用 `POST` 送出標題和內容。表單通過檢查就建立公告。 | FR-6.1、FR-6.4、EIR-7.2 |
+| `edit_announcement(request, course_id, announcement_id)` | 該課程教師以 `GET` 查看原公告，用 `POST` 儲存修改。公告須屬於這門課程。 | FR-6.2、FR-6.4、EIR-7.2 |
+| `delete_announcement(request, course_id, announcement_id)` | 該課程教師確認後，以 `POST` 刪除這門課程的公告。 | FR-6.2、FR-6.4、EIR-12.1、EIR-12.2 |
+| `courses.course_page(request, course_id)` | 課程成員以 `GET` 查看全部公告，由新到舊排列。 | FR-6.3、EIR-5.2、EIR-7.1 |
+
+新增、編輯和刪除的網址都在 `/courses/<id>/announcements/...` 下，見架構文件第 3.1 節。表單有誤就顯示原因，原資料保留。權限不足或公告屬於其他課程時，依 4.6.2 導回。
 
 #### 4.3.4 Component Secure Design Description
 
@@ -289,21 +320,34 @@ N/A — 見 4.6.4。
 
 #### 4.3.6 Software Requirements Mapping
 
-（待撰寫）
+| 需求 | 元件 | 設計 |
+|---|---|---|
+| FR-6.1、FR-6.2、FR-6.4、EIR-7.2、NFR-SEC-02 | 公告寫入 views、`course_teacher_required` | 只有該課程教師能發布、編輯和刪除公告。 |
+| FR-6.3、EIR-5.2、EIR-7.1、EIR-15.5 | `courses.course_page`、`Announcement.created_at` | 課程頁列出全部公告，由新到舊排列，不另外通知。 |
+| EIR-12.1、EIR-12.2 | 共用確認對話框、`delete_announcement` | 確認才刪除。取消時保留原公告。 |
 
 ### 4.4 board
 
 #### 4.4.1 Component Design Description
 
-（待撰寫）
+每門課程有一個留言板。`Message` 記錄課程 `course`、作者 `author`、內容 `body` 和發表時間 `created_at`。作者對應 `accounts.User`，課程對應 `courses.Course`。留言只排一層，沒有回覆串。學生退出課程後，之前發的留言仍留在課程裡（FR-4.8）。
 
 #### 4.4.2 Workflows and Algorithms
 
-（待撰寫）
+`board_page` 先檢查使用者是否為課程成員，再把該課程的留言由舊到新列出。每則顯示作者和時間。成員輸入內容後按「送出」，`post_message` 用目前登入的帳號當作者，並把留言存到已通過權限檢查的課程。
+
+只有仍在課程內的留言作者能編輯自己的留言。`edit_message` 也會確認留言屬於該課程。刪除按鈕會顯示給仍在課程內的留言作者與該課程教師。使用者按下確認後，`delete_message` 先檢查成員資格，再檢查是否為作者或該課程教師。退出課程的學生不能再刪除原本的留言。該課程教師仍可刪除他人的留言，但不能替對方編輯。
 
 #### 4.4.3 Component Interfaces
 
-（待撰寫）
+| 介面 | 輸入與行為 | 對應需求 |
+|---|---|---|
+| `board_page(request, course_id)` | 課程成員以 `GET` 查看留言、作者與發布時間。 | FR-7.1、FR-7.3、EIR-8.1、EIR-8.2 |
+| `post_message(request, course_id)` | 課程成員以 `POST` 送出內容。伺服器指定課程與作者並建立留言。 | FR-7.2、EIR-8.4 |
+| `edit_message(request, course_id, message_id)` | `GET` 顯示編輯內容，`POST` 儲存。須同時是課程成員及該留言作者。 | FR-7.4、EIR-8.3、EIR-8.4 |
+| `delete_message(request, course_id, message_id)` | 確認後以 `POST` 刪除留言。須通過 `member_required` 和 `message_author_or_course_teacher_required`，亦即操作者仍是課程成員，且為留言作者或該課程教師。 | FR-4.7、FR-7.4、FR-7.5、EIR-8.3、EIR-12.1、EIR-12.2、NFR-SEC-02 |
+
+留言板的網址在 `/courses/<id>/board/...` 下。權限或課程歸屬不符時，依 4.6.2 導回。表單有誤時顯示原因，原留言保留。
 
 #### 4.4.4 Component Secure Design Description
 
@@ -315,21 +359,55 @@ N/A — 見 4.6.4。
 
 #### 4.4.6 Software Requirements Mapping
 
-（待撰寫）
+| 需求 | 元件 | 設計 |
+|---|---|---|
+| FR-7.1～FR-7.3、EIR-8.1、EIR-8.2、EIR-8.4 | `Message`、`board_page`、`post_message` | 成員可發表留言，列表依時間正序呈現，顯示作者與時間。 |
+| FR-4.7、FR-7.4、FR-7.5、EIR-8.3、NFR-SEC-02 | `edit_message`、`delete_message`、`common.permissions` | 編輯和刪除都要先確認成員資格。成員中的作者可編輯自己的留言。作者或該課程教師可刪除。 |
+| EIR-12.1、EIR-12.2 | 共用確認對話框、`delete_message` | 確認才刪除。 |
+| FR-4.8 | `Message.author`、`Message.course` | 退出課程後保留留言。 |
 
 ### 4.5 assignments
 
 #### 4.5.1 Component Design Description
 
-（待撰寫）
+教師在作業模組建立作業、批改和發布成績。學生也在這裡繳交，之後可查看繳交狀態。`Assignment` 記錄所屬課程、標題、說明、截止時間、滿分、選填的附件和成績發布狀態。`Submission` 記錄作業、學生、繳交時間、兩種檔名、分數和評語。資料庫限制 `(assignment, student)` 不得重複，所以每位學生每份作業最多一筆繳交。還沒評分時，分數欄為空值。
+
+作業和繳交紀錄分別連到 `courses.Course` 與 `accounts.User`。權限檢查和 PDF 驗證交給 `common`。資料庫記錄原始檔名與儲存檔名，檔案存於伺服器。學生退出課程後，原本的繳交仍會保留。
 
 #### 4.5.2 Workflows and Algorithms
 
-（待撰寫：「繳交作業」循序圖）
+**建立與瀏覽。** 該課程的教師用 `AssignmentForm` 填寫標題、說明、截止時間和滿分。題目檔可以不附（DD-4）。有上傳時，只接受一個不超過 10 MB 的 PDF。課程成員可以看作業列表和詳情，有附件時才會看到下載按鈕。
+
+**繳交與重繳。** 已登入的修課學生用 `SubmissionForm` 上傳作業。伺服器先確認學生有修這門課，也確認作業屬於該課程，再用 `validate_pdf` 檢查檔案。檔案有誤時在上傳欄位旁顯示原因，原有紀錄保留。第一次繳交時，系統用隨機檔名存檔並建立紀錄。
+
+重繳會先跳出確認視窗。取消就保留原繳交。確認後先存新檔，再更新同一筆紀錄的檔名和繳交時間，最後刪除舊檔。已經評分的作業也能重繳，原分數與評語保留（DD-1）。
+
+**遲交。** 超過截止時間仍可繳交。學生和教師看到的標記都用 `submitted_at > assignment.due_at` 判斷，剛好在截止時間送出不算遲交。老師如果修改截止時間，畫面就依新的時間判斷（DD-2）。
+
+![繳交作業循序圖](../uml/images/waterfall_submit_assignment_sequence_uml.png)
+
+原始檔 `uml/puml/submit_assignment_sequence.puml`。
+
+**批改與成績。** 教師的繳交總表只列目前的課程成員（DD-3）。表內顯示繳交、遲交和分數，還沒給分就顯示「未評分」。教師可下載繳交檔，並用 `GradeForm` 填分數和評語。分數超過滿分或低於 0 時，錯誤原因顯示在分數欄旁。教師確認發布後，學生才能看到自己的分數、滿分和評語。發布後改分數或評語，學生頁會直接顯示新內容。
+
+**刪除。** 刪除前，視窗會提醒教師，繳交檔案、分數和評語也會一起刪除。該課程的教師確認後，系統才刪除作業、繳交紀錄與相關檔案。
 
 #### 4.5.3 Component Interfaces
 
-（待撰寫）
+| 介面 | 輸入與行為 | 對應需求 |
+|---|---|---|
+| `assignment_list(request, course_id)`、`assignment_detail(request, course_id, assignment_id)` | 課程成員以 `GET` 查看作業。學生詳情頁顯示自己的繳交狀態與已發布的成績。 | FR-8.3、FR-8.10、EIR-9.1、EIR-9.2 |
+| `create_assignment(request, course_id)`、`edit_assignment(request, course_id, assignment_id)` | 該課程教師以 `GET` 開啟 `AssignmentForm`，`POST` 驗證並寫入資料。 | FR-8.1、FR-8.2、EIR-9.3 |
+| `delete_assignment(request, course_id, assignment_id)` | 該課程教師確認後以 `POST` 刪除作業、繳交資料與相關檔案。 | FR-8.2、FR-8.15、EIR-12.1、EIR-12.2 |
+| `download_attachment(request, course_id, assignment_id)` | 課程成員以 `GET` 下載存在的題目檔。 | FR-8.3、EIR-9.2 |
+| `submit(request, course_id, assignment_id)` | `POST /courses/<id>/assignments/<id>/submit/`。修課學生送出 PDF，驗證後新增或更新自己的繳交。 | FR-8.4～FR-8.6、EIR-10.1、EIR-10.2 |
+| `download_submission(request, course_id, assignment_id, submission_id)` | 該課程教師以 `GET` 下載指定作業的繳交檔案。 | FR-8.7、EIR-11.2 |
+| `status_table(request, course_id, assignment_id)` | 該課程教師以 `GET` 查看目前成員的繳交、遲交和評分狀態。 | FR-8.11、EIR-11.1 |
+| `grade(request, course_id, assignment_id, submission_id)` | 該課程教師以 `POST` 送出 `GradeForm`。驗證分數後儲存分數與評語。 | FR-8.8、FR-8.9、FR-8.14、EIR-11.2、EIR-11.3 |
+| `publish_grades(request, course_id, assignment_id)` | 該課程教師確認後以 `POST` 更新發布狀態，學生端才顯示成績。 | FR-8.10、EIR-10.3、EIR-11.4 |
+| `AssignmentForm`、`SubmissionForm`、`GradeForm` | 分別驗證作業欄位與選填附件、必填繳交檔案、0 到該作業滿分的分數及評語輸入。 | FR-8.1、FR-8.4、FR-8.8、FR-8.9、FR-8.12、FR-8.13 |
+
+伺服器會檢查登入狀態、操作者身分和課程資格，也會確認作業和繳交紀錄屬於網址指定的課程。檢查不符時依 4.6.2 導回。檔案或分數有誤，就在對應的欄位旁顯示原因。
 
 #### 4.5.4 Component Secure Design Description
 
@@ -348,7 +426,17 @@ N/A — 見 4.6.4。
 
 #### 4.5.6 Software Requirements Mapping
 
-（待撰寫）
+| 需求 | 元件 | 設計 |
+|---|---|---|
+| FR-8.1、FR-8.2、EIR-9.3 | `AssignmentForm`、作業管理 views | 該課程教師能建立、編輯與刪除。 |
+| FR-8.3、EIR-9.1、EIR-9.2 | `assignment_list`、`assignment_detail`、`download_attachment` | 成員可查看作業，有附件時能下載。 |
+| FR-8.4～FR-8.6、EIR-10.1、EIR-10.2 | `submit`、`SubmissionForm`、`Submission.is_late` | 驗證學生上傳，重繳更新同一筆紀錄，依當前截止時間顯示遲交。 |
+| FR-8.7、EIR-11.2、EIR-14.2、EIR-15.3 | `download_submission`、檔案儲存 | 經權限檢查後以原始檔名提供下載。 |
+| FR-8.8、FR-8.9、FR-8.14、EIR-10.3、EIR-11.2、EIR-11.3 | `grade`、`GradeForm`、`assignment_detail` | 檢查分數範圍。發布後的修改立即顯示。 |
+| FR-8.10、EIR-10.3、EIR-11.4 | `publish_grades`、`Assignment.grades_published` | 教師確認發布後，學生才看到自己的分數與評語。 |
+| FR-8.11、EIR-11.1 | `status_table`、`Submission.is_late` | 按目前課程成員列出繳交、遲交、分數和未評分狀態。 |
+| FR-8.12、FR-8.13、EIR-9.4、NFR-SEC-02 | `AssignmentForm`、`SubmissionForm`、`validate_pdf`、`common.permissions` | 檢查附件或繳交檔案格式與大小，並驗證操作權限。 |
+| FR-8.15、EIR-12.1、EIR-12.2 | `delete_assignment`、共用確認對話框 | 刪除作業、重繳覆蓋與發布要先確認。刪除作業時清除繳交檔案與評分。 |
 
 ### 4.6 common
 
@@ -420,7 +508,7 @@ N/A — 見 4.6.4。
 | `message_author_required` | 留言作者 | 導回該課程的課程頁 | FR-7.4 |
 | `message_author_or_course_teacher_required` | 留言作者或該課程的教師，其一即可 | 導回該課程的課程頁 | FR-7.4、FR-7.5 |
 
-多個裝飾器疊加時需全部通過（AND），例如 `edit_message` 使用 `member_required` 與 `message_author_required`；「作者或教師」這類 OR 條件以單一複合裝飾器 `message_author_or_course_teacher_required` 處理（`delete_message`）。
+多個裝飾器疊加時，每個檢查都要通過。`edit_message` 使用 `member_required` 與 `message_author_required`，所以只有仍在課程內的作者能編輯。`delete_message` 先用 `member_required` 確認成員資格，再用 `message_author_or_course_teacher_required` 檢查操作者是否為留言作者或該課程教師。作者和教師符合其中一項即可，但仍須通過成員資格檢查。
 
 **驗證函式**（不合法時拋出 Django 的 `ValidationError`，由呼叫的 form 顯示在欄位旁）：
 
@@ -464,7 +552,7 @@ N/A — `common` 的函式只供系統內的 view 與 form 呼叫，不直接對
 | FR-4.1、FR-8.4 | `student_required` | 只有學生能加入課程、繳交作業 |
 | FR-4.7 | `member_required` | 只有課程成員能進入課程頁面 |
 | FR-7.4 | `message_author_required` | 只有作者能編輯自己的留言 |
-| FR-7.4、FR-7.5 | `message_author_or_course_teacher_required` | 留言作者或該課程的教師可以刪除留言 |
+| FR-4.7、FR-7.4、FR-7.5、NFR-SEC-02 | `member_required`、`message_author_or_course_teacher_required` | 刪除者須仍是課程成員，而且是留言作者或該課程教師 |
 | FR-8.12、FR-8.13 | `validate_pdf()` | 由 `assignments.AssignmentForm`（有上傳附件時）與 `SubmissionForm` 呼叫 |
 
 ---
