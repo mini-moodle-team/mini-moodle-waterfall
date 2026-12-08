@@ -336,7 +336,7 @@ N/A — 見 4.6.4。
 
 `board_page` 先檢查使用者是否為課程成員，再把該課程的留言由舊到新列出。每則顯示作者和時間。成員輸入內容後按「送出」，`post_message` 用目前登入的帳號當作者，並把留言存到已通過權限檢查的課程。
 
-只有仍在課程內的留言作者能編輯自己的留言。`edit_message` 也會確認留言屬於該課程。留言作者和該課程的教師都能看到刪除按鈕。按下後先顯示確認視窗，確認後才由 `delete_message` 檢查權限並執行。教師可以刪除他人的留言，不能替對方編輯。
+只有仍在課程內的留言作者能編輯自己的留言。`edit_message` 也會確認留言屬於該課程。刪除按鈕會顯示給仍在課程內的留言作者與該課程教師。使用者按下確認後，`delete_message` 先檢查成員資格，再檢查是否為作者或該課程教師。退出課程的學生不能再刪除原本的留言。該課程教師仍可刪除他人的留言，但不能替對方編輯。
 
 #### 4.4.3 Component Interfaces
 
@@ -345,7 +345,7 @@ N/A — 見 4.6.4。
 | `board_page(request, course_id)` | 課程成員以 `GET` 查看留言、作者與發布時間。 | FR-7.1、FR-7.3、EIR-8.1、EIR-8.2 |
 | `post_message(request, course_id)` | 課程成員以 `POST` 送出內容。伺服器指定課程與作者並建立留言。 | FR-7.2、EIR-8.4 |
 | `edit_message(request, course_id, message_id)` | `GET` 顯示編輯內容，`POST` 儲存。須同時是課程成員及該留言作者。 | FR-7.4、EIR-8.3、EIR-8.4 |
-| `delete_message(request, course_id, message_id)` | 留言作者或該課程教師在確認後以 `POST` 刪除該課程的留言。 | FR-7.4、FR-7.5、EIR-8.3、EIR-12.1、EIR-12.2 |
+| `delete_message(request, course_id, message_id)` | 確認後以 `POST` 刪除留言。須通過 `member_required` 和 `message_author_or_course_teacher_required`，亦即操作者仍是課程成員，且為留言作者或該課程教師。 | FR-4.7、FR-7.4、FR-7.5、EIR-8.3、EIR-12.1、EIR-12.2、NFR-SEC-02 |
 
 留言板的網址在 `/courses/<id>/board/...` 下。權限或課程歸屬不符時，依 4.6.2 導回。表單有誤時顯示原因，原留言保留。
 
@@ -362,7 +362,7 @@ N/A — 見 4.6.4。
 | 需求 | 元件 | 設計 |
 |---|---|---|
 | FR-7.1～FR-7.3、EIR-8.1、EIR-8.2、EIR-8.4 | `Message`、`board_page`、`post_message` | 成員可發表留言，列表依時間正序呈現，顯示作者與時間。 |
-| FR-7.4、FR-7.5、EIR-8.3、NFR-SEC-02 | `edit_message`、`delete_message`、`common.permissions` | 作者可編輯自己的留言。作者或該課程教師可刪除。 |
+| FR-4.7、FR-7.4、FR-7.5、EIR-8.3、NFR-SEC-02 | `edit_message`、`delete_message`、`common.permissions` | 編輯和刪除都要先確認成員資格。成員中的作者可編輯自己的留言。作者或該課程教師可刪除。 |
 | EIR-12.1、EIR-12.2 | 共用確認對話框、`delete_message` | 確認才刪除。 |
 | FR-4.8 | `Message.author`、`Message.course` | 退出課程後保留留言。 |
 
@@ -508,7 +508,7 @@ N/A — 見 4.6.4。
 | `message_author_required` | 留言作者 | 導回該課程的課程頁 | FR-7.4 |
 | `message_author_or_course_teacher_required` | 留言作者或該課程的教師，其一即可 | 導回該課程的課程頁 | FR-7.4、FR-7.5 |
 
-多個裝飾器疊加時需全部通過（AND），例如 `edit_message` 使用 `member_required` 與 `message_author_required`；「作者或教師」這類 OR 條件以單一複合裝飾器 `message_author_or_course_teacher_required` 處理（`delete_message`）。
+多個裝飾器疊加時，每個檢查都要通過。`edit_message` 使用 `member_required` 與 `message_author_required`，所以只有仍在課程內的作者能編輯。`delete_message` 先用 `member_required` 確認成員資格，再用 `message_author_or_course_teacher_required` 檢查操作者是否為留言作者或該課程教師。作者和教師符合其中一項即可，但仍須通過成員資格檢查。
 
 **驗證函式**（不合法時拋出 Django 的 `ValidationError`，由呼叫的 form 顯示在欄位旁）：
 
@@ -552,7 +552,7 @@ N/A — `common` 的函式只供系統內的 view 與 form 呼叫，不直接對
 | FR-4.1、FR-8.4 | `student_required` | 只有學生能加入課程、繳交作業 |
 | FR-4.7 | `member_required` | 只有課程成員能進入課程頁面 |
 | FR-7.4 | `message_author_required` | 只有作者能編輯自己的留言 |
-| FR-7.4、FR-7.5 | `message_author_or_course_teacher_required` | 留言作者或該課程的教師可以刪除留言 |
+| FR-4.7、FR-7.4、FR-7.5、NFR-SEC-02 | `member_required`、`message_author_or_course_teacher_required` | 刪除者須仍是課程成員，而且是留言作者或該課程教師 |
 | FR-8.12、FR-8.13 | `validate_pdf()` | 由 `assignments.AssignmentForm`（有上傳附件時）與 `SubmissionForm` 呼叫 |
 
 ---
