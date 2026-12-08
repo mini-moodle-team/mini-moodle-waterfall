@@ -50,7 +50,7 @@ Django（MVT）專案，分為 5 個功能 app 與共用的 `common`，結構與
   - `board_page(request, course_id)`：單層、由舊到新（FR-7.1、FR-7.3）
   - `post_message(request, course_id)`：FR-7.2
   - `edit_message(request, course_id, message_id)`：`member_required` ＋ `message_author_required`，須同時為課程成員與留言作者（FR-7.4）
-  - `delete_message(request, course_id, message_id)`：`message_author_or_course_teacher_required`，留言作者或該課程的教師其一即可（FR-7.4、FR-7.5）
+  - `delete_message(request, course_id, message_id)`：先用 `member_required` 檢查成員資格，再用 `message_author_or_course_teacher_required` 確認操作者是留言作者或該課程教師（FR-4.7、FR-7.4、FR-7.5、NFR-SEC-02）
 
 ## assignments（FR-8）
 
