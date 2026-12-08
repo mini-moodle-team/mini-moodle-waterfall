@@ -205,7 +205,7 @@ SOUP 的版本與授權見第 5 章。
 **Trade-off：**
  
 - 已退出學生的繳交仍保留在系統中，因此繳交狀況總表須另外決定是否列出已退出的學生：依 DD-3，只列出目前的課程成員；已退出學生的資料保留，重新加入後再次顯示。
-- 留言保留後，權限檢查須同時考慮課程成員資格與留言作者：編輯與刪除留言都須為課程成員（`member_required` ＋ `message_author_required`，[R3]、4.6.3）。
+- 留言保留後，權限檢查須同時考慮課程成員資格與留言作者：編輯與刪除留言都須為課程成員。編輯使用 `member_required` ＋ `message_author_required`；刪除使用 `member_required` ＋ `message_author_or_course_teacher_required`（[R3]、4.4、4.6.3）。
 
 ---
 
