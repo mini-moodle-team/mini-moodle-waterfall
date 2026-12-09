@@ -125,7 +125,7 @@ Mini Moodle 採用 Django 的 MVT 架構（Model–View–Template），頁面�
 - `common` 與 `courses`、`announcements`、`board`、`assignments` 互相相依：各 app 的 views 使用 permissions，而 permissions 需讀取各 app 的 models，檢查成員資格與資源是否屬於課程。
 - `courses` 與 `announcements` 互相相依：課程頁需列出公告（EIR-5.2），而公告屬於課程（FR-6.1）。
  
-這不是 Python 的循環 import，程式可以正常執行，但模組之間的耦合偏高，交由 Part B 的 AI 設計審查處理（附錄 A）。
+這不是 Python 的循環 import，程式可以正常執行，但模組之間的耦合偏高。Part B 的 AI 設計審查也指出此問題（附錄 A #5），團隊決定保留集中的權限設計（DD-A），理由見附錄 A。
 
 ### 2.3 Execution Environment
 
@@ -305,8 +305,7 @@ N/A — 見 4.6.4。
 | `common.permissions` | 所有 view 的身分與成員資格檢查 |
 | `announcements.Announcement` | 課程頁需列出該課程的所有公告（FR-6.3、EIR-5.2） |
 
-已知問題：`common` 與 `courses`、`announcements`、`board`、`assignments` 互相相依（各 app 的 view 使用 `common.permissions`，而 `permissions` 需要讀取各 app 的 model，檢查成員資格與資源是否屬於課程）；`courses ↔ announcements` 也互相相依（課程頁讀取公告，而公告屬於課程）。這不是 Python 的循環 import，程式可以正常執行，但模組之間的耦合偏高，交由 Part B 的 AI 設計審查處理（附錄 A）。
-
+已知問題：`common` 與 `courses`、`announcements`、`board`、`assignments` 互相相依（各 app 的 view 使用 `common.permissions`，而 `permissions` 需要讀取各 app 的 model，檢查成員資格與資源是否屬於課程）；`courses ↔ announcements` 也互相相依（課程頁讀取公告，而公告屬於課程）。這不是 Python 的循環 import，程式可以正常執行，但模組之間的耦合偏高。Part B 的 AI 設計審查也指出此問題（附錄 A #5），團隊決定保留集中的權限設計（DD-A），理由見附錄 A。
 #### 4.2.2 Workflows and Algorithms
 
 **以課碼加入課程**（FR-4.1～FR-4.5）
@@ -753,7 +752,7 @@ N/A — 範本將本章列為選填（OPTIONAL），用於 SRS 中標示為關�
 
 ## Appendix B AI Review Prompts and Output
 
-審查工具：Claude（claude sonnet 5.5）；日期：2026-12-06。附件：`architecture.md`、`SRS.md`、`class.puml`、`architecture.puml`、`use_case.puml`。原始對話：https://claude.ai/share/926bbcae-c9e9-4c54-9605-3eaea1a2717f 。以下為送出的完整 prompt 與 AI 的完整回覆，未經修改。原始檔案：`ai-log/hw5-design-review-prompt.md`、`ai-log/hw5-design-review-output.md`。
+審查工具：Claude（Claude Sonnet 5.5）；日期：2026-12-06。附件：`architecture.md`、`SRS.md`、`class.puml`、`architecture.puml`、`use_case.puml`。原始對話：https://claude.ai/share/926bbcae-c9e9-4c54-9605-3eaea1a2717f 。以下為送出的完整 prompt 與 AI 的完整回覆，未經修改。原始檔案：`ai-log/hw5-design-review-prompt.md`、`ai-log/hw5-design-review-output.md`。
 
 ### B.1 Prompt
 
