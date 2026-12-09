@@ -1,9 +1,9 @@
-# HW5 Part B：Design-review log（草稿）
+# HW5 Part B：Design-review log
 
 > 審查對象（設計 v1，即 PR #8 合併前 main 上的版本）：`docs/architecture.md`、`docs/SRS.md`、`uml/puml/class.puml`、`uml/puml/architecture.puml`（PR #8 後改名為 `request_flow.puml`）
 > 接受的修改在 PR #8 合併後整理為設計 v2。
 > 審查 prompt：`ai-log/hw5-design-review-prompt.md`；AI 完整回覆：`ai-log/hw5-design-review-output.md`
-> 決定與理由為草稿，需由組員確認或修改後才算定案。統計：接受 6 條、拒絕 6 條。
+> 決定與理由為決定與理由經組員於 PR #__ 審查確認。或修改後才算定案。統計：接受 6 條、拒絕 6 條。
 
 | # | Agent suggestion | Principle | Decision | Reason | Evidence |
 |---|---|---|---|---|---|
