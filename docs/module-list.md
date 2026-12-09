@@ -69,7 +69,7 @@ Django（MVT）專案，分為 5 個功能 app 與共用的 `common`，結構與
   - `edit_assignment(request, course_id, assignment_id)`：FR-8.2
   - `delete_assignment(request, course_id, assignment_id)`：一併刪除繳交紀錄與檔案（FR-8.15）
   - `download_attachment(request, course_id, assignment_id)`：有附件時才提供（FR-8.3、DD-4）
-  - `submit(request, course_id, assignment_id)`：以隨機檔名存入 `uploads/`，重新繳交時刪除舊檔（FR-8.4～8.6）
+  - `submit(request, course_id, assignment_id)`：以隨機檔名存入 `uploads/`，architecture.md table 6、module-list.md 的 submit 補上「重新繳交更新原紀錄」
   - `download_submission(request, course_id, assignment_id, submission_id)`：FR-8.7
   - `status_table(request, course_id, assignment_id)`：FR-8.11
   - `grade(request, course_id, assignment_id, submission_id)`：FR-8.8、FR-8.9、FR-8.14
