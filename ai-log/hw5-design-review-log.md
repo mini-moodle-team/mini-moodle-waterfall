@@ -18,7 +18,7 @@
 | 9 | 分數範圍檢查放在 `Submission.record_grade()`，不只在 Form | Information hiding、Cohesion | Accept | 一個小方法就能讓所有寫入路徑都檢查 0 ～ maxScore。AI 另外指出「教師把滿分改低於既有分數」SRS 沒規定，需新增設計決定 DD-10 | architecture.md §7 新增 DD-10；class.puml 的 Submission 補上 `record_grade`；SDS 4.5 |
 | 10 | 權限層丟 `AccessDenied`，由 middleware 統一導向，並把所有 404 導回課程列表 | SRP、DIP、Coupling | Reject | decorator 直接回傳 redirect 比例外加 middleware 好懂；網址不存在的情況用 Django 內建的 `handler404` 指向一個導回課程列表的 view 即可滿足 DD-9。另外採納 AI 指出的事實錯誤：登入檢查在網址解析之後，修正 architecture.puml 的順序 | `uml/puml/request_flow.puml`（原 architecture.puml）改為先解析網址再檢查登入；SDS 2.1、4.6.2 補上 `handler404` |
 | 11 | 課碼產生改成注入亂數與 `is_taken`；課程設定表單只開放可編輯欄位 | DIP、Information hiding | Accept（已實作） | FR-3.5 的「重複就重新產生」原本無法穩定測試；改成參數傳入後不需資料庫就能重現碰撞。設定表單只開放 name、description，避免偽造 POST 修改課碼 | `src/courses/codes.py`；`src/tests/test_course_codes.py` 3 項通過；commit `e3b8fea` |
-| 12 | 公告寫入移到 `publish_announcement()`，Form 只負責驗證 | SRP、Coupling | Reject | 公告只有建立一筆資料，ModelForm 直接存入是 Django 的標準做法，AI 也評為 Low。採納其中一點：`save_for` 改收已授權的 `Course` 物件而非 `course_id` | architecture.md §2 範例更新 |
+| 12 | 公告寫入移到 `publish_announcement()`，Form 只負責驗證 | SRP、Coupling | Reject | 公告只有建立一筆資料，ModelForm 直接存入是 Django 的標準做法，AI 也評為 Low。採納其中一點：`save_for` 改收已授權的 `Course` 物件而非 `course_id` | architecture.md §2 範例改為 `save_for(course)` |
 
 ## 已實作的變更（#11）
 
