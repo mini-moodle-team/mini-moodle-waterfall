@@ -19,7 +19,7 @@ def generate_course_code(
     """回傳 deptCode + 7 位數字、且尚未被使用的課碼。
 
     is_taken：查詢課碼是否已存在。正式程式傳入
-        lambda c: Course.objects.filter(courseCode=c).exists()
+        lambda c: Course.objects.filter(course_code=c).exists()
     digits：產生 7 位數字的函式，測試時可換成固定序列。
     """
     while True:  # FR-3.5：與現有課碼相同就重新產生
