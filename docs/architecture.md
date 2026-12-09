@@ -71,10 +71,11 @@ SRS 未指定技術選型，由 SD 在設計階段決定（DE-4）。選擇原�
 ```python
 @course_teacher_required                      # NFR-SEC-02：只有該課程的教師
 def create_announcement(request, course_id):  # FR-6.1
-    form = AnnouncementForm(request.POST or None)
+    course = Course.objects.get(pk=course_id)  # 裝飾器已確認課程存在且有權限
+    form = AnnouncementForm(request.POST or None)  # 欄位只有 title、body
     if form.is_valid():
-        form.save_for(course_id)
-        return redirect("course_detail", course_id)
+        form.save_for(course)
+        return redirect("course_page", course_id)
     return render(request, "announcements/form.html", {"form": form})
 ```
 
