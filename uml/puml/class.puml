@@ -54,6 +54,7 @@ class Submission {
   comment
   --
   record_grade(score, comment)
+  published_grade() : (score, comment) [0..1]
 }
 note right of User
   建立課程者須為 TEACHER
