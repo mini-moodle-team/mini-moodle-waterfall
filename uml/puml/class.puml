@@ -19,6 +19,10 @@ class Course {
   deptCode
   courseCode {unique}
   codeSuspended : bool
+  --
+  is_taught_by(user) : bool
+  has_member(user) : bool
+  current_students() : User[*]
 }
 class Enrollment {
   joinedAt
@@ -48,6 +52,9 @@ class Submission {
   /isLate : bool
   score
   comment
+  --
+  record_grade(score, comment)
+  published_grade() : (score, comment) [0..1]
 }
 note right of User
   建立課程者須為 TEACHER

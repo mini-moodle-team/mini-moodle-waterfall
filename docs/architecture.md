@@ -71,10 +71,11 @@ SRS 未指定技術選型，由 SD 在設計階段決定（DE-4）。選擇原�
 ```python
 @course_teacher_required                      # NFR-SEC-02：只有該課程的教師
 def create_announcement(request, course_id):  # FR-6.1
-    form = AnnouncementForm(request.POST or None)
+    course = Course.objects.get(pk=course_id)  # 裝飾器已確認課程存在且有權限
+    form = AnnouncementForm(request.POST or None)  # 欄位只有 title、body
     if form.is_valid():
-        form.save_for(course_id)
-        return redirect("course_detail", course_id)
+        form.save_for(course)
+        return redirect("course_page", course_id)
     return render(request, "announcements/form.html", {"form": form})
 ```
 
@@ -151,7 +152,7 @@ src/
 | Announcement | `announcements` | 屬於一門課程 |
 | Message | `board` | 屬於一門課程，記錄作者 |
 | Assignment | `assignments` | 附件可為空（見 DD-4）；`gradesPublished` 記錄是否已發布成績 |
-| Submission | `assignments` | 每位學生每份作業最多一筆；`isLate` 不儲存，由程式計算（見 DD-2） |
+| Submission | `assignments` | 每位學生每份作業最多一筆；`isLate` 不儲存，由程式計算（見 DD-2）；學生頁一律以 `published_grade()` 取得分數與評語，成績未發布時回傳空值（FR-8.10） |
 
 **與需求有關的關聯設計：**
 
@@ -171,9 +172,10 @@ src/
 | 為該課程成員 | 導回課程列表 | FR-4.7 |
 | 為該課程的教師 | 導回該課程的課程頁 | FR-3.6 ～ FR-3.8、FR-5.3、FR-6.x、FR-7.5、FR-8.x |
 | 為留言作者 | 導回該課程的課程頁 | FR-7.4 |
-| 網址中的公告、留言、作業、繳交屬於網址中的課程 | 導回該課程的課程頁（不是成員則導回課程列表） | FR-4.7、NFR-SEC-02 |
+| 為留言作者或該課程的教師（刪除留言，以單一複合裝飾器 `message_author_or_course_teacher_required` 檢查） | 導回該課程的課程頁 | FR-7.4、FR-7.5 |
+| 網址中的公告、留言、作業、繳交屬於網址中的課程；繳交另須屬於網址中的作業 | 導回該課程的課程頁（不是成員則導回課程列表） | FR-4.7、NFR-SEC-02 |
 
-導回時不另外顯示訊息（見 DD-9）。最後一項檢查可避免使用者修改網址中的編號，存取或繳交到其他課程的資料。
+導回時不另外顯示訊息（見 DD-9）。多個裝飾器疊加時需全部通過（AND）；「作者或教師」這類 OR 條件無法以疊加表示，因此以單一複合裝飾器處理。最後一項檢查可避免使用者修改網址中的編號，存取或繳交到其他課程的資料。
 
 ## 6. 檔案上傳與下載
 
@@ -182,7 +184,7 @@ src/
 | 檔案限制 | 單一 PDF、10 MB 以內；副檔名須為 `.pdf`（見 DD-8），不符合時拒絕並顯示原因 | FR-8.12、FR-8.13、EIR-9.4 |
 | 存放位置 | `src/uploads/`，以隨機檔名儲存，另外記錄原始檔名（類別圖的 `storedName`、`originalName`） | EIR-14.2 |
 | 下載 | 檔案不直接公開，一律透過 view 檢查權限後才傳送，並以原始檔名下載 | NFR-SEC-02、FR-8.3、FR-8.7 |
-| 重新繳交 | 新檔案存好後刪除舊檔案 | FR-8.6 |
+| 重新繳交 | 更新原本的繳交紀錄（保留分數與評語，見 DD-1）；新檔案存好後才刪除舊檔案 | FR-8.6 |
 | 刪除作業 | 刪除資料時一併刪除附件與所有繳交檔案（Django 刪除資料時不會自動刪除檔案，需由程式處理） | FR-8.15 |
 
 ## 7. 設計決定（SRS 未明定的部分）
@@ -200,6 +202,7 @@ src/
 | DD-7 | 時區 | FR-8.5 | 截止時間與繳交時間使用的時區 | 台灣時間（Asia/Taipei） | 使用者皆在台灣 |
 | DD-8 | PDF 判斷方式 | FR-8.12、FR-8.13 | 如何判斷檔案「不是 PDF」 | 以副檔名判斷，只接受 `.pdf` | Django 的標準做法，與 Moodle 相同；實作最簡單 |
 | DD-9 | 沒有權限或頁面不存在時的處理 | NFR-SEC-02、EIR-12.4 | 只寫「拒絕該操作」，沒有寫畫面如何呈現；也沒有寫網址不存在時如何處理 | 不顯示錯誤頁，直接導回：課程成員導回該課程的課程頁，其他情況（含網址不存在、資料已刪除）導回課程列表；未登入仍依 FR-2.5 導向登入頁 | 正常操作看不到沒有權限的按鈕，只有手動輸入網址才會發生；不需新增錯誤頁面；Django 預設的錯誤頁為英文，不符合 EIR-12.4 |
+| DD-10 | 降低滿分 | FR-8.2、FR-8.9 | 教師把滿分改到低於已給的分數時如何處理 | 不允許：新的滿分低於該作業已給的最高分時，拒絕儲存並在滿分欄旁顯示原因；教師須先修改這些分數 | 讓「分數介於 0 到滿分」一直成立；不修改學生成績、不新增畫面；實作最簡單 |
 
 ## 8. 架構雛形範圍
 

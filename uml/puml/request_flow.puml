@@ -3,14 +3,14 @@ skinparam shadowing false
 title 一次請求的處理流程（Django MVT）
 start
 :瀏覽器送出請求;
-if (已登入？\n（註冊頁、登入頁除外）) then (否)
-  :導向登入頁;
+:urls.py\n依網址找到對應的 view;
+if (網址存在？) then (否)
+  :handler404\n導回課程列表;
   stop
 else (是)
 endif
-:urls.py\n依網址找到對應的 view;
-if (網址存在？) then (否)
-  :導回課程列表;
+if (已登入？\n（註冊頁、登入頁除外）) then (否)
+  :導向登入頁;
   stop
 else (是)
 endif
