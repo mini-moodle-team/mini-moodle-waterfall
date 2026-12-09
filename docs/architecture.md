@@ -151,7 +151,7 @@ src/
 | Announcement | `announcements` | 屬於一門課程 |
 | Message | `board` | 屬於一門課程，記錄作者 |
 | Assignment | `assignments` | 附件可為空（見 DD-4）；`gradesPublished` 記錄是否已發布成績 |
-| Submission | `assignments` | 每位學生每份作業最多一筆；`isLate` 不儲存，由程式計算（見 DD-2） |
+| Submission | `assignments` | 每位學生每份作業最多一筆；`isLate` 不儲存，由程式計算（見 DD-2）；學生頁一律以 `published_grade()` 取得分數與評語，成績未發布時回傳空值（FR-8.10） |
 
 **與需求有關的關聯設計：**
 
