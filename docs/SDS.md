@@ -286,7 +286,7 @@ N/A — 見 4.6.4。
 | Model | 欄位 | 規則 |
 | --- | --- | --- |
 | `Course` | `name`、`description`、`dept_code`、`course_code`、`code_suspended`、`teacher → User` | `course_code` 不重複（FR-3.5）；每門課程只有一位教師，即建立者（FR-3.6） |
-| `Enrollment` | `student → User`、`course → Course`、`joined_at` | (student, course) 唯一，同一學生在同一課程最多一筆 |
+| `Enrollment` | `student → User`、`course → Course`、`joined_at` | (student, course) 唯一（`UniqueConstraint`），同一學生在同一課程最多一筆；以課碼加入與教師手動加入都依此避免重複 |
 
 **設計重點：**
 
