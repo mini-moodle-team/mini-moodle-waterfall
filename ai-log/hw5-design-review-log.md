@@ -9,7 +9,7 @@
 |---|---|---|---|---|---|
 | 1 | 學生端只拿到受限的 `StudentSubmissionView`，發布前看不到分數與評語 | Information hiding、ISP | Accept（簡化） | FR-8.10 外洩成績是實際風險；不另外建 dataclass，改在 `Submission` 加一個方法，只在成績已發布時回傳分數與評語，學生頁一律用這個方法（KISS） | architecture.md §4 更新 Submission 說明 |
 | 2 | 檢查「繳交屬於網址中的作業」，不只檢查屬於課程 | Information hiding、OCP | Accept | 指出 architecture.md §5 的漏洞：同課程內換掉網址中的作業編號就能通過檢查。不新增 `queries.py`，在 §5 歸屬檢查加上「繳交屬於網址中的作業」，查詢時一併篩選 `assignment_id` | 已在 PR #8 修改 architecture.md §5 |
-| 3 | 重新繳交與刪除作業集中到 `services.py`，用交易與 `on_commit` 處理檔案 | Cohesion、SRP | Reject | `on_commit` 與交易順序超出課堂專案範圍，也難在報告說明；§6 已規定「新檔案存好後才刪舊檔」。會保留 AI 指出的 DD-1 問題：重新繳交是更新原紀錄、不是刪除再新增，保留分數 | architecture.md §6 補一句「重新繳交更新原紀錄」 |
+| 3 | 重新繳交與刪除作業集中到 `services.py`，用交易與 `on_commit` 處理檔案 | Cohesion、SRP | Reject | `on_commit` 與交易順序超出課堂專案範圍，也難在報告說明；§6 已規定「新檔案存好後才刪舊檔」。會保留 AI 指出的 DD-1 問題：重新繳交是更新原紀錄、不是刪除再新增，保留分數 | architecture.md §6、module-list.md 的 submit 補上「重新繳交更新原紀錄」 |
 | 4 | 留言「作者或教師可刪、只有作者可編輯」寫成 `can_edit_message` / `can_delete_message` | Cohesion、OCP | Accept（放在 common/permissions.py） | decorator 疊加是 AND，照現有清單套用會讓學生刪不掉自己的留言（FR-7.4、FR-7.5），是實際 bug。依 AI 提供的替代方案，兩個函式放在 `common/permissions.py`，維持「權限集中一個檔案」的原則 | 已在 PR #8 修改 architecture.md §5 |
 | 5 | 拆掉 `common/permissions.py`，權限規則分散到各 app | Coupling、SRP/OCP | Reject | 集中權限是刻意的設計（§1 撰寫原則），方便一次檢查 NFR-SEC-02；只有 5 個 app，改 model 時要同步改一個檔案的成本可接受。循環 import 可透過檢查 model 方法（#6）而非直接查詢來避免 | — |
 | 6 | 在 `Course` 加 `is_taught_by`、`has_member`、`current_students`，繳交總表以目前學生為主 | Coupling、Cohesion | Accept | 成本低，只是 model 方法；#4 的權限函式與 DD-3 的總表都需要同一個「成員」定義，集中在 Course 避免各處各寫一份 | class.puml 的 Course 補上三個方法 |
