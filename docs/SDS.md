@@ -291,7 +291,7 @@ N/A — 見 4.6.4。
 **設計重點：**
 
 - 學生與課程的關係以 `Enrollment` 表示。退出課程時只刪除 `Enrollment`；`Submission`、`Message` 連到 `User` 與課程，不連到 `Enrollment`，所以繳交與留言都會保留（FR-4.8）。
-- 課碼由 `Course.generate_code()` 產生，產生規則放在 model 而不是 view（4.2.2）。
+- 課碼由 `Course.generate_code(dept_code)` 產生，產生規則放在 model 而不是 view（4.2.2）。實際規則在 `courses/codes.py` 的 `generate_course_code(dept_code, is_taken, digits)`：亂數來源與「課碼是否已存在」的查詢都以參數傳入，不需資料庫就能測試（附錄 A #11）。`codes.py` 是 `courses` 唯一多出的檔案（DD-B 的例外）：它不 import Django，才能不經資料庫測試；附錄 A #7 拒絕的 `services.py` 沒有這個好處。
 - 「課程成員」的定義集中在 `Course`：`is_taught_by(user)`（是否為該課程教師）、`has_member(user)`（教師或已加入的學生）、`current_students()`（目前修課學生）。`common/permissions.py` 的成員檢查與繳交狀況總表（DD-3）都使用這些方法，不各自查詢 `Enrollment`。
 - 系統只提供教師手動加入學生（FR-5.3），不提供教師移除學生。
 - 所有 view 都是函式寫法，權限檢查以 `common/permissions.py` 的裝飾器加在 view 上（4.6）。
@@ -330,6 +330,8 @@ N/A — 見 4.6.4。
 第 3～5 項由 `JoinForm` 檢查，view 只在表單合法時建立 `Enrollment`。
 
 **產生課碼**（FR-3.4、FR-3.5）：`Course.generate_code(dept_code)`
+
+`Course.generate_code(dept_code)` 呼叫 `generate_course_code(dept_code, is_taken=lambda c: Course.objects.filter(course_code=c).exists())`。
 
 ```text
 重複執行：
