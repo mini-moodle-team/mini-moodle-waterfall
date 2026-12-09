@@ -615,3 +615,10 @@ def test_publish_binds_authorized_course(course):
     a = publish_announcement(course, **form.cleaned_data)
     assert a.course == course
 Severity：Low
+
+建議修改順序
+先定義共用邊界：#6 的成員方法、#10 的 AccessDenied、#5 的權限分工。
+再處理資料安全與一致性：#1、#2、#4、#8、#3。
+其餘項目在實作各功能時一併完成。
+
+若採納 #3、#4、#5，architecture.md 第 1、3、5 章需同步修改：允許各 app 有 services.py、policies.py、permissions.py，並取消「權限檢查只在一個檔案」的原則。
