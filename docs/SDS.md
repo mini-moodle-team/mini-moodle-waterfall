@@ -718,7 +718,24 @@ N/A — 範本將本章列為選填（OPTIONAL），用於 SRS 中標示為關�
 
 ## Appendix A Design-review Log
 
-（由 Part B 提供）
+審查對象為設計 v1（PR #8 合併前 `main` 上的 `docs/architecture.md`、`docs/SRS.md`、`uml/puml/class.puml`、`uml/puml/architecture.puml`）。AI 只擔任審查者：每條建議都由團隊決定接受或拒絕，接受的修改已反映在本文件與 [R2]～[R4]（設計 v2）。審查 prompt 與 AI 完整回覆見附錄 B；原始紀錄在 `ai-log/hw5-design-review-log.md`。
+
+統計：共 12 條建議，接受 6 條、拒絕 6 條；已實作並執行單元測試 1 條（#11）。
+
+### A.1 Review Log
+
+（把 log 檔中的整張表格貼在這裡）
+
+### A.2 已實作的變更（#11）
+
+- 程式：`src/courses/codes.py` 的 `generate_course_code(dept_code, is_taken, digits)`；`Course.generate_code()` 呼叫它（4.2.2）
+- 測試：`src/tests/test_course_codes.py`
+  - `test_collision_regenerates_code`：第一次產生的課碼已存在時，回傳第二次產生的課碼
+  - `test_code_format_is_dept_code_plus_7_digits`：格式為系所代碼 + 7 位數字
+  - `test_random_digits_pads_with_leading_zeros`：亂數很小時補 0 到 7 位
+- 執行：在 `src/` 執行 `python -m pytest -v`，3 項通過（commit `e3b8fea`）
+
+![#11 單元測試執行結果](../ai-log/hw5-pytest-run.png)
 
 ## Appendix B AI Review Prompts and Output
 
