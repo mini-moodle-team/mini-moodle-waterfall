@@ -20,7 +20,7 @@ Django（MVT）專案，分為 5 個功能 app 與共用的 `common`，結構與
 
 - models：
   - `Course(name, description, dept_code, course_code unique, code_suspended, teacher → User)`
-  - `Course.generate_code(dept_code) -> str`：系所代碼 + 7 位隨機數字，不重複（FR-3.4、FR-3.5）
+  - `Course.generate_code(dept_code) -> str`：系所代碼 + 7 位隨機數字，不重複（FR-3.4、FR-3.5）；實際規則在 `courses/codes.py` 的 `generate_course_code()`（HW5 Part B #11）
   - `Enrollment(student → User, course → Course, joined_at)`，(student, course) 唯一
 - forms：`CourseCreateForm`（課程名稱、說明、系所代碼；系所代碼為 2 個大寫字母，FR-3.2、FR-3.3）、`CourseSettingsForm`（只有名稱與說明，不可修改系所代碼，FR-3.7）、`JoinForm`（需傳入 `user`）、`AddStudentForm`（需傳入 `course`）
 - views：
