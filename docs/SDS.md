@@ -306,6 +306,7 @@ N/A — 見 4.6.4。
 | `announcements.Announcement` | 課程頁需列出該課程的所有公告（FR-6.3、EIR-5.2） |
 
 已知問題：`common` 與 `courses`、`announcements`、`board`、`assignments` 互相相依（各 app 的 view 使用 `common.permissions`，而 `permissions` 需要讀取各 app 的 model，檢查成員資格與資源是否屬於課程）；`courses ↔ announcements` 也互相相依（課程頁讀取公告，而公告屬於課程）。這不是 Python 的循環 import，程式可以正常執行，但模組之間的耦合偏高。Part B 的 AI 設計審查也指出此問題（附錄 A #5），團隊決定保留集中的權限設計（DD-A），理由見附錄 A。
+
 #### 4.2.2 Workflows and Algorithms
 
 **以課碼加入課程**（FR-4.1～FR-4.5）
