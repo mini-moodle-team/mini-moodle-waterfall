@@ -52,6 +52,8 @@ class Submission {
   /isLate : bool
   score
   comment
+  --
+  record_grade(score, comment)
 }
 note right of User
   建立課程者須為 TEACHER
