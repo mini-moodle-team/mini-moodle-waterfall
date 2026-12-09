@@ -515,7 +515,7 @@ N/A — 見 4.6.4。
 
 原始檔 `uml/puml/submit_assignment_sequence.puml`。
 
-**批改與成績。** 教師的繳交總表只列目前的課程成員（DD-3）。表內顯示繳交、遲交和分數，還沒給分就顯示「未評分」。教師可下載繳交檔，並用 `GradeForm` 填分數和評語。分數超過滿分或低於 0 時，錯誤原因顯示在分數欄旁。教師確認發布後，學生才能看到自己的分數、滿分和評語。發布後改分數或評語，學生頁會直接顯示新內容。
+**批改與成績。** 教師的繳交總表只列目前的課程成員（DD-3）。表內顯示繳交、遲交和分數，還沒給分就顯示「未評分」。教師可下載繳交檔，並用 `GradeForm` 填分數和評語。分數超過滿分或低於 0 時，錯誤原因顯示在分數欄旁。分數範圍由 `Submission.record_grade(score, comment)` 檢查：`GradeForm` 驗證時呼叫它，其他寫入分數的程式也只透過它，不直接設定 `score`。教師確認發布後，學生才能看到自己的分數、滿分和評語。發布後改分數或評語，學生頁會直接顯示新內容。
 
 **刪除。** 刪除前，視窗會提醒教師，繳交檔案、分數和評語也會一起刪除。該課程的教師確認後，系統才刪除作業、繳交紀錄與相關檔案。
 
@@ -559,7 +559,7 @@ N/A — 見 4.6.4。
 | FR-8.3、EIR-9.1、EIR-9.2 | `assignment_list`、`assignment_detail`、`download_attachment` | 成員可查看作業，有附件時能下載。 |
 | FR-8.4～FR-8.6、EIR-10.1、EIR-10.2 | `submit`、`SubmissionForm`、`Submission.is_late` | 驗證學生上傳，重繳更新同一筆紀錄，依當前截止時間顯示遲交。 |
 | FR-8.7、EIR-11.2、EIR-14.2、EIR-15.3 | `download_submission`、檔案儲存 | 經權限檢查後以原始檔名提供下載。 |
-| FR-8.8、FR-8.9、FR-8.14、EIR-10.3、EIR-11.2、EIR-11.3 | `grade`、`GradeForm`、`assignment_detail` | 檢查分數範圍。發布後的修改立即顯示。 |
+| FR-8.8、FR-8.9、FR-8.14、EIR-10.3、EIR-11.2、EIR-11.3 | `grade`、`GradeForm`、`Submission.record_grade`、`assignment_detail` | 檢查分數範圍。發布後的修改立即顯示。 |
 | FR-8.10、EIR-10.3、EIR-11.4 | `publish_grades`、`Assignment.grades_published` | 教師確認發布後，學生才看到自己的分數與評語。 |
 | FR-8.11、EIR-11.1 | `status_table`、`Submission.is_late` | 按目前課程成員列出繳交、遲交、分數和未評分狀態。 |
 | FR-8.12、FR-8.13、EIR-9.4、NFR-SEC-02 | `AssignmentForm`、`SubmissionForm`、`validate_pdf`、`common.permissions` | 檢查附件或繳交檔案格式與大小，並驗證操作權限。 |
