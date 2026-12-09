@@ -1,6 +1,6 @@
 # HW5 Part B：Design-review log
 
-> 審查對象（設計 v1，即 PR #8 合併前 main 上的版本）：`docs/architecture.md`、`docs/SRS.md`、`uml/puml/class.puml`、`uml/puml/architecture.puml`（PR #8 後改名為 `request_flow.puml`）
+> 審查對象（設計 v1，即 PR #8 合併前 main 上的版本）：`docs/architecture.md`、`docs/SRS.md`、`uml/puml/class.puml`、`uml/puml/architecture.puml`（PR #8 後改名為 `request_flow.puml`、`uml/puml/use_case.puml`）
 > 接受的修改在 PR #8 合併後整理為設計 v2。
 > 審查 prompt：`ai-log/hw5-design-review-prompt.md`；AI 完整回覆：`ai-log/hw5-design-review-output.md`
 > 決定與理由經組員於 PR #12 審查確認。統計：接受 6 條、拒絕 6 條。
