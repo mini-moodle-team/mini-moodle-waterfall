@@ -523,7 +523,7 @@ N/A — 見 4.6.4。
 
 | 介面 | 輸入與行為 | 對應需求 |
 |---|---|---|
-| `assignment_list(request, course_id)`、`assignment_detail(request, course_id, assignment_id)` | 課程成員以 `GET` 查看作業。學生詳情頁顯示自己的繳交狀態與已發布的成績。 | FR-8.3、FR-8.10、EIR-9.1、EIR-9.2 |
+| `assignment_list(request, course_id)`、`assignment_detail(request, course_id, assignment_id)` | 課程成員以 `GET` 查看作業。學生詳情頁顯示自己的繳交狀態，成績以 `Submission.published_grade()` 取得，未發布時顯示「成績尚未發布」。 | FR-8.3、FR-8.10、EIR-9.1、EIR-9.2 |
 | `create_assignment(request, course_id)`、`edit_assignment(request, course_id, assignment_id)` | 該課程教師以 `GET` 開啟 `AssignmentForm`，`POST` 驗證並寫入資料。 | FR-8.1、FR-8.2、EIR-9.3 |
 | `delete_assignment(request, course_id, assignment_id)` | 該課程教師確認後以 `POST` 刪除作業、繳交資料與相關檔案。 | FR-8.2、FR-8.15、EIR-12.1、EIR-12.2 |
 | `download_attachment(request, course_id, assignment_id)` | 課程成員以 `GET` 下載存在的題目檔。 | FR-8.3、EIR-9.2 |
@@ -560,7 +560,7 @@ N/A — 見 4.6.4。
 | FR-8.4～FR-8.6、EIR-10.1、EIR-10.2 | `submit`、`SubmissionForm`、`Submission.is_late` | 驗證學生上傳，重繳更新同一筆紀錄，依當前截止時間顯示遲交。 |
 | FR-8.7、EIR-11.2、EIR-14.2、EIR-15.3 | `download_submission`、檔案儲存 | 經權限檢查後以原始檔名提供下載。 |
 | FR-8.8、FR-8.9、FR-8.14、EIR-10.3、EIR-11.2、EIR-11.3 | `grade`、`GradeForm`、`Submission.record_grade`、`assignment_detail` | 檢查分數範圍。發布後的修改立即顯示。 |
-| FR-8.10、EIR-10.3、EIR-11.4 | `publish_grades`、`Assignment.grades_published` | 教師確認發布後，學生才看到自己的分數與評語。 |
+| FR-8.10、EIR-10.3、EIR-11.4 | `publish_grades`、`Assignment.grades_published`、`Submission.published_grade` | 教師確認發布後，學生才看到自己的分數與評語。 |
 | FR-8.11、EIR-11.1 | `status_table`、`Submission.is_late` | 按目前課程成員列出繳交、遲交、分數和未評分狀態。 |
 | FR-8.12、FR-8.13、EIR-9.4、NFR-SEC-02 | `AssignmentForm`、`SubmissionForm`、`validate_pdf`、`common.permissions` | 檢查附件或繳交檔案格式與大小，並驗證操作權限。 |
 | FR-8.15、EIR-12.1、EIR-12.2 | `delete_assignment`、共用確認對話框 | 刪除作業、重繳覆蓋與發布要先確認。刪除作業時清除繳交檔案與評分。 |
