@@ -1,6 +1,6 @@
 # HW5 Part B：Design-review log
 
-> 審查對象（設計 v1，即 PR #8 合併前 main 上的版本）：`docs/architecture.md`、`docs/SRS.md`、`uml/puml/class.puml`、`uml/puml/architecture.puml`（PR #8 後改名為 `request_flow.puml`、`uml/puml/use_case.puml`）
+> 審查對象（設計 v1，即 PR #8 合併前 main 上的版本）：`docs/architecture.md`、`docs/SRS.md`、`uml/puml/class.puml`、`uml/puml/architecture.puml`（PR #8 後改名為 `request_flow.puml`）、`uml/puml/use_case.puml`
 > 接受的修改在 PR #8 合併後整理為設計 v2。
 > 審查 prompt：`ai-log/hw5-design-review-prompt.md`；AI 完整回覆：`ai-log/hw5-design-review-output.md`
 > 審查 prompt：`ai-log/hw5-design-review-prompt.md`；AI 完整回覆：`ai-log/hw5-design-review-output.md`；原始對話：https://claude.ai/share/926bbcae-c9e9-4c54-9605-3eaea1a2717f
