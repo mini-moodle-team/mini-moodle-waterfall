@@ -2,7 +2,7 @@
 
 **Project name：** Mini Moodle\
 **Document：** Software Design Specification（SDS）\
-**Date：** 2026-12-09\
+**Date：** 2026-12-10\
 **Version：** 1.0\
 **By：** Mini Moodle 團隊\
 **Repository：** <https://github.com/mini-moodle-team/mini-moodle-waterfall>
@@ -13,7 +13,29 @@
 | --- | --- | --- | --- | --- |
 | 0.1（草稿） | 2026-12-05 | cloudberry317（RA） | 建立 SDS 骨架；完成第 1 章、4.2、4.6、第 5、6 章。 | 開始 HW5 SDS 撰寫 |
 | 0.1（草稿） | 2026-12-07 | youchentsai（QA） | 完成第 2 章（架構概觀）、第 3 章（設計決策 DD-A～DD-C）。 | HW5 Part A 要求架構概觀與至少 3 個設計決策 |
-| 1.0 | 2026-12-09 | Xyvlio（SD） | 附錄 A、B；依 AI 設計審查修改 2.1、4.2、4.5、4.6 | HW5 Part B |
+| 1.0 | 2026-12-10 | Xyvlio（SD） | 附錄 A、B；依 AI 設計審查修改 2.1、4.2、4.5、4.6；新增審查紀錄與簽核紀錄 | HW5 Part B |
+
+### Review History（審查紀錄）
+
+| 日期 | 審查者 | 審查範圍（PR 編號） | 發現的問題 | 處理結果 |
+| --- | --- | --- | --- | --- |
+| 2026-12-06 | youchentsai（QA） | [PR #9－第一輪](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/9#pullrequestreview-6209176987) | 需與 PR #8 同步（permissions 相依、`validate_pdf` 呼叫者、刪除留言複合裝飾器、非成員導回規則）；4.1.4、4.5.4 不應標 N/A；`CourseForm` 涵蓋設定頁不可編輯的欄位；4.2.3 Form 表缺 `JoinForm` 的 `user`、`AddStudentForm` 的 `course`；裝飾器、網址、檢查順序等推論需 SD 確認。 | RA 改寫 4.1.4、4.5.4 為安全設計；拆成 `CourseCreateForm` 與 `CourseSettingsForm`；補齊 Form 表；PR #8 合併後 rebase 並同步。 |
+| 2026-12-06 | Xyvlio（SD） | [PR #9－SD 確認](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/9) | 回覆第 5 項：確認裝飾器與網址；加入課程的檢查順序改為不存在 → 已加入 → 已停用；確認視窗移到最上層 `templates/`。 | RA 依 SD 決定修改 4.2、4.6.1、4.6.4、4.6.6（`13678dd`）。 |
+| 2026-12-07 | youchentsai（QA） | [PR #9－修正後複查](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/9#pullrequestreview-6216545025) | 已核對五項修正；重新匯出的循序圖與 puml 一致；AI Log 12/06、12/07 紀錄完整。 | 修正均已完成，QA Approve。 |
+| 2026-12-08 | Xyvlio（SD） | [PR #10－需求審查](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/10#issuecomment-7503991169) | `delete_message` 只檢查 `message_author_or_course_teacher_required`，已退出課程的學生仍可直接輸入網址刪除自己的留言，違反 FR-4.7、NFR-SEC-02。 | 4.4、4.6 與 module-list.md 改為 `member_required` ＋ `message_author_or_course_teacher_required`（`b812c90`）。 |
+| 2026-12-08 | Xyvlio（SD） | [PR #10－修正後複查](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/10#pullrequestreview-6235166514) | 已核對 4.4、4.6、module-list.md 用詞一致，追溯表已補 FR-4.7、NFR-SEC-02。 | 修正均已完成，SD Approve。 |
+| 2026-12-08 | Xyvlio（SD） | [PR #11－SD 審查](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/11#issuecomment-7504000631) | DD-A Rationale 未說明與資訊隱藏、SRP 的對應；DD-A 需標註為組員決定、不交給 AI 的決策（附錄 A #5 拒絕 AI 拆分建議）；`delete_message` 未檢查成員資格，已退出的學生仍可刪除留言，違反 FR-4.7、NFR-SEC-02。 | QA 在 DD-A 補上對應說明並標註為組員決定；DD-C Trade-off 改為編輯與刪除留言都須為課程成員，並列出 `delete_message` 的裝飾器（`1688a87`、`bbf007b`）；4.4、4.6 與 module-list.md 的修改見 PR #10。 |
+| 2026-12-10 | cloudberry317（RA） | [PR #12－第一輪](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/12#pullrequestreview-6265065782) | 4.2.2 標題前缺空行，pandoc 不會轉成標題；log #2 Evidence 的章節編號錯誤（4.6.6 未修改，應為 4.6.4）。 | SD 補上空行（`414ab20`）；Evidence 改為「4.6.2 第 4 項與 4.6.4」，log 與附錄 A 同步修改。 |
+| 2026-12-10 | cloudberry317（RA） | [PR #12－修正後複查](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/12#pullrequestreview-6265636605) | 已核對兩項修正。 | 修正均已完成，RA Approve，建議等 QA 確認後再合併。 |
+| 2026-12-10 | youchentsai（QA） | [PR #12－QA 審查](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/12#pullrequestreview-6267198167) | 確認修改正確。 | QA Approve 並合併。 |
+
+### Approval History（簽核紀錄）
+
+| 版本 | 簽核者 | 角色 | 日期 |
+| --- | --- | --- | --- |
+| 1.0 | cloudberry317 | RA | 2026-12-10 |
+| 1.0 | Xyvlio | SD | 2026-12-10 |
+| 1.0 | youchentsai | QA | 2026-12-10 |
 
 ## Table of Contents
 
