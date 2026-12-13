@@ -1,7 +1,7 @@
 # Test Case Specification
 
 **Project name：** Mini Moodle
-**Date：** 12/13/2026
+**Date：** 2026-12-13
 **Version：** 0.1（草稿）
 **By：** youchentsai（QA）
 
@@ -15,6 +15,7 @@
 
 | 日期 | 審查者 | 審查範圍（PR 編號） | 發現的問題 | 處理結果 |
 | --- | --- | --- | --- | --- |
+| 2026-12-13 | cloudberry317（RA） | STS v0.1（#16） | EIR-12.1：TC-CRS-08、TC-ASG-12 未檢查 GET 不改變資料，矩陣漏列 TC-ASG-03；EIR-5.4：沒有案例檢查課程設定頁的控制項；EIR-3.1：TC-CRS-09 未寫明 S1 看到課碼；TC-CRS-05 對應 4 個函式，違反一條案例對應一個函式；EIR-14.1、EIR-15.1 同時列為間接驗證與未自動化 | 依審查意見修改；並依團隊決定寫入未自動化需求的驗證方式、10 MB 的定義、CSS class 由 SD 決定 |
 
 ### Approval History（簽核紀錄）
 
@@ -285,17 +286,17 @@ Table 2 - Test Case-To-Requirements Traceability Matrix
 | EIR-11.2 | TC-ASG-09、TC-ASG-10、TC-ASG-15 |
 | EIR-11.3 | TC-ASG-11 |
 | EIR-11.4 | TC-ASG-12 |
-| EIR-12.1 | TC-CRS-18、TC-CRS-25、TC-ANN-02、TC-BRD-04、TC-ASG-18（只驗證伺服器端：只接受 POST、頁面含說明文字；對話框的顯示與取消見下表） |
+| EIR-12.1 | TC-CRS-08、TC-CRS-18、TC-CRS-25、TC-ANN-02、TC-BRD-04、TC-ASG-03、TC-ASG-12、TC-ASG-18（只驗證伺服器端：只接受 POST、頁面含說明文字；對話框的顯示與取消見下表） |
 | EIR-12.2 | TC-CRS-25、TC-ASG-18（同上） |
 | EIR-12.4 | TC-ACC-05、TC-ACC-06、TC-ACC-10、TC-CRS-14、TC-CRS-15、TC-CRS-16、TC-CRS-24、TC-COM-02（驗證 SRS、SDS 規定的繁體中文訊息；其餘畫面文字見下表） |
 | EIR-13.1 | 未自動化（見下表） |
 | EIR-13.2 | 未自動化（見下表） |
 | EIR-13.3 | 未自動化（見下表） |
-| EIR-14.1 | 由所有整合測試間接驗證（見下表） |
+| EIR-14.1 | 由所有整合測試間接驗證：所有整合測試都經由測試資料庫執行，不另建立測試案例 |
 | EIR-14.2 | TC-ASG-05、TC-ASG-09 |
 | EIR-14.3 | 未自動化（見下表） |
 | EIR-14.4 | TC-ANN-04（只驗證不寄送電子郵件；見下表） |
-| EIR-15.1 | 由所有整合測試間接驗證（見下表） |
+| EIR-15.1 | 由所有整合測試間接驗證：所有整合測試都經由測試 client 的 HTTP 請求執行，不另建立測試案例 |
 | EIR-15.2 | TC-ACC-12、TC-ACC-14 |
 | EIR-15.3 | TC-ASG-05、TC-ASG-06、TC-ASG-09 |
 | EIR-15.4 | 未自動化（見下表） |
@@ -313,16 +314,15 @@ Table 2 - Test Case-To-Requirements Traceability Matrix
 
 **未以自動化測試驗證的需求**
 
-以下需求（或需求的一部分）需要瀏覽器、硬體或網路環境才能驗證，無法以 pytest 自動化，因此不建立測試案例。驗證方式待團隊決定（例如 Demo 時人工確認）。
+以下需求（或需求的一部分）需要瀏覽器、硬體或網路環境才能驗證，無法以 pytest 自動化，因此不建立測試案例。**驗證方式**（團隊決定，PR #16 審查）：在第 8 階段「測試」時，由 QA 在 Chrome 依本表逐項人工確認，並於 Demo 時展示。
 
 | Requirement | 無法自動化的部分 | 原因 |
 | --- | --- | --- |
 | EIR-1.2、EIR-2.1 | 按下按鈕切換顯示／隱藏密碼 | 由 JavaScript 在瀏覽器中執行；pytest 只能檢查 HTML 中有切換按鈕與預設的密碼欄位 |
-| EIR-1.3、EIR-4.2 | 以紅色邊框標示欄位 | 屬於畫面外觀；SDS 未規定標示錯誤欄位的 CSS class，無法由 HTML 判斷 |
+| EIR-1.3、EIR-4.2 | 以紅色邊框標示欄位 | 屬於畫面外觀；SDS 未規定標示錯誤欄位的 CSS class，無法由 HTML 判斷。CSS class 由 SD 建骨架時決定（團隊決定，PR #16 審查） |
 | EIR-12.1、EIR-12.2 | 確認對話框的出現，以及按「取消」不送出 | 由 JavaScript 在瀏覽器中執行（SDS 2.1）；伺服器端只能驗證這些操作只接受 POST |
 | EIR-12.4、NFR-COM-02 | SRS、SDS 未規定文字的畫面（按鈕、標題等）是否全為繁體中文；沒有語言切換 | 需要逐頁人工檢查 |
 | EIR-13.1～EIR-13.3 | 硬體介面 | 不屬於軟體行為 |
-| EIR-14.1、EIR-15.1 | 使用資料庫、以 HTTP 提供服務 | 所有整合測試都經由測試 client（HTTP 請求）與測試資料庫執行，不另建立測試案例 |
 | EIR-14.3、NFR-COM-01 | 在桌面版 Chrome 最新穩定版中完成所有功能 | 需要瀏覽器；README 的測試工具沒有瀏覽器測試工具（見 1.1） |
 | EIR-14.4 | 不依賴第三方登入等外部服務 | SDS 2.3 寫明不依賴電子郵件、第三方登入等外部服務，沒有可以測試的對外連線；TC-ANN-04 只驗證不寄送電子郵件 |
 | EIR-15.4 | 連線中斷時的錯誤訊息 | 需要模擬瀏覽器端的網路中斷 |
@@ -428,7 +428,7 @@ Table 3 - Test Procedure Steps for TC-ACC
 
 #### 4.2.2 Inter-Case Dependencies
 
-- TC-CRS-05 使用既有的 `src/tests/agent/test_course_codes.py`（HW5 Part B #11）。
+- 補充：既有的 `src/tests/agent/test_course_codes.py`（HW5 Part B #11）另有 3 個測試，驗證課碼產生（課碼重複時重新產生、課碼格式、不足 7 位補 0，對應 FR-3.4、FR-3.5）。這 3 個測試不屬於本文件的測試案例。
 - TC-CRS-20 需要 `assignments` 的 `Submission` 與 `board` 的 `Message` model。
 - TC-CRS-14～TC-CRS-16 的檢查順序依 SDS 4.2.2。
 
@@ -464,11 +464,11 @@ Table 4 - Test Procedure Steps for TC-CRS
 | TC-CRS-02 | T1 `GET /courses/new/` | 表單有課程名稱、課程說明、系所代碼欄位與「建立課程」按鈕 | FR-3.2、EIR-4.1 | `test_crs02_create_course_form_fields` |
 | TC-CRS-03 | T1 以系所代碼 `cs`、`C`、`CSE`、`C1` 各建立一次；再以 `CS` 建立 | 前四次不建立課程，系所代碼欄位旁有錯誤原因；`CS` 建立成功 | FR-3.3、EIR-4.2 | `test_crs03_invalid_dept_code_rejected` |
 | TC-CRS-04 | T1 以系所代碼 `CS` 建立課程 | 新課程的課碼符合「`CS` ＋ 7 位數字」（例：`CS1234567`）；建立課程後顯示的頁面包含這個課碼（SDS 4.2.3：「建立課程並顯示產生的課碼」） | FR-3.4、EIR-4.3 | `test_crs04_course_code_generated_and_shown` |
-| TC-CRS-05 | 執行 `test_course_codes.py`；另以 `C1` 的課碼直接建立第二筆 `Course` | 既有 3 個測試通過（課碼重複時重新產生、課碼格式、不足 7 位補 0）；資料庫拒絕重複的課碼 | FR-3.5 | `test_crs05_course_code_unique`（另含 `test_course_codes.py` 的 3 個既有測試） |
+| TC-CRS-05 | 以 `C1` 的課碼直接建立第二筆 `Course` | 資料庫拒絕重複的課碼 | FR-3.5 | `test_crs05_course_code_unique` |
 | TC-CRS-06 | T1 建立課程；T2 `GET /courses/<該課程>/settings/` | 課程的教師為 T1；T2 不是成員，導回 `/` | FR-3.6 | `test_crs06_course_has_single_teacher` |
-| TC-CRS-07 | T1 `POST /courses/<C1>/settings/`，修改名稱與說明，並同時送出 `dept_code=EE`；S1、T2 送出相同請求 | T1：名稱與說明已更新，系所代碼與課碼不變，回到課程頁；S1 導回 C1 課程頁、T2 導回 `/`，資料不變 | FR-3.7、EIR-5.4、NFR-SEC-02 | `test_crs07_teacher_edits_course_info` |
-| TC-CRS-08 | T1 在課程設定暫停課碼，再恢復課碼；S1 送出暫停 | T1：`code_suspended` 依序變為暫停、恢復；S1 導回 C1 課程頁，狀態不變 | FR-3.8、EIR-5.4 | `test_crs08_teacher_suspends_and_resumes_code` |
-| TC-CRS-09 | T1、S1、S2 分別 `GET /` | T1 看到 C1 的名稱與課碼、看不到 C2；S1 看到 C1；S2 沒有任何課程 | FR-3.9、FR-3.10、EIR-3.1 | `test_crs09_course_list_shows_own_courses` |
+| TC-CRS-07 | T1 `GET /courses/<C1>/settings/`；T1 `POST /courses/<C1>/settings/`，修改名稱與說明，並同時送出 `dept_code=EE`；S1、T2 送出相同請求 | 設定頁有課碼暫停／恢復控制項、課程名稱與課程說明的編輯控制項，以及「儲存」按鈕；T1：名稱與說明已更新，系所代碼與課碼不變，回到課程頁；S1 導回 C1 課程頁、T2 導回 `/`，資料不變 | FR-3.7、EIR-5.4、NFR-SEC-02 | `test_crs07_teacher_edits_course_info` |
+| TC-CRS-08 | T1 `GET /courses/<C1>/settings/`；T1 在課程設定暫停課碼，再恢復課碼；S1 送出暫停 | `GET` 不改變課碼狀態；T1：`code_suspended` 依序變為暫停、恢復；S1 導回 C1 課程頁，狀態不變 | FR-3.8、EIR-5.4、EIR-12.1 | `test_crs08_teacher_suspends_and_resumes_code` |
+| TC-CRS-09 | T1、S1、S2 分別 `GET /` | T1 看到 C1 的名稱與課碼、看不到 C2；S1 看到 C1 的名稱與課碼；S2 沒有任何課程 | FR-3.9、FR-3.10、EIR-3.1 | `test_crs09_course_list_shows_own_courses` |
 | TC-CRS-10 | T1、S1 分別 `GET /courses/<C1>/` | 兩者都看到課程名稱、課程說明與課碼 | FR-3.10、EIR-5.1 | `test_crs10_course_page_shows_info_and_code` |
 | TC-CRS-11 | T1、S1 分別 `GET /courses/<C1>/`；暫停課碼後 T1 再 `GET` 一次 | T1 看到課碼狀態「可使用」，暫停後為「已暫停」，並有「課程設定」入口；S1 看不到課碼狀態與「課程設定」入口 | FR-3.11、EIR-5.3、EIR-5.4 | `test_crs11_code_status_only_for_teacher` |
 | TC-CRS-12 | S1、T1 分別 `GET /`；S1 `GET /courses/manage/`；T1 `GET /courses/manage/` | S1 的課程列表有「管理課程」入口，T1 的沒有；管理課程頁有課碼輸入欄位、加入按鈕，並列出 C1 與其退出按鈕；T1 導回 `/` | FR-4.1、FR-4.6、EIR-3.3、EIR-3.4 | `test_crs12_manage_courses_page` |
@@ -621,7 +621,7 @@ Table 6 - Test Procedure Steps for TC-BRD
 | --- | --- |
 | 合法 PDF | 檔名 `hw1.pdf`，內容為幾個位元組的測試資料 |
 | 非 PDF | 檔名 `hw1.docx` |
-| 過大的 PDF | 檔名 `big.pdf`，大小超過 10 MB |
+| 過大的 PDF | 檔名 `big.pdf`，大小超過 10,485,760 bytes（10 MB） |
 | 分數 | 合法：0、85、100；不合法：-1、101（滿分 100） |
 
 #### 4.5.6 Expected Test Results
@@ -642,7 +642,7 @@ Table 7 - Test Procedure Steps for TC-ASG
 | --- | --- | --- | --- | --- |
 | TC-ASG-01 | T1 開啟 C1 的建立作業表單，送出標題、說明、截止時間、滿分與合法 PDF 附件 | 表單有標題、說明、截止時間、滿分、附件欄位與「建立作業」按鈕；建立屬於 C1 的作業 | FR-8.1、EIR-9.3 | `test_asg01_teacher_creates_assignment` |
 | TC-ASG-02 | T1 建立不附附件的作業；S1 開啟該作業與 A1 的內容頁 | 不附附件也能建立；沒有附件的作業不顯示下載按鈕，A1 顯示下載按鈕（DD-4） | FR-8.1、FR-8.3、EIR-9.2 | `test_asg02_attachment_optional` |
-| TC-ASG-03 | T1 開啟 A1 的編輯表單並儲存新標題；再以 `GET` 開啟刪除網址；最後以 `POST` 刪除 | 編輯表單有「儲存」按鈕，標題已更新；`GET` 不刪除；`POST` 後 A1 不存在 | FR-8.2、EIR-9.3 | `test_asg03_teacher_edits_and_deletes` |
+| TC-ASG-03 | T1 開啟 A1 的編輯表單並儲存新標題；再以 `GET` 開啟刪除網址；最後以 `POST` 刪除 | 編輯表單有「儲存」按鈕，標題已更新；`GET` 不刪除；`POST` 後 A1 不存在 | FR-8.2、EIR-9.3、EIR-12.1 | `test_asg03_teacher_edits_and_deletes` |
 | TC-ASG-04 | S1 在 A1 得 85 分；T1 把 A1 的滿分改為 80，再改為 85 | 改為 80：拒絕儲存，滿分欄旁有錯誤原因，滿分仍為 100；改為 85：儲存成功（DD-10） | FR-8.2、FR-8.9 | `test_asg04_max_score_not_below_given_scores` |
 | TC-ASG-05 | S1 開啟 C1 的作業列表與 A1 的內容頁，並下載附件 | 列表顯示 A1 的標題與截止時間；內容頁顯示說明與滿分；下載的內容與上傳的附件相同 | FR-8.3、EIR-9.1、EIR-9.2、EIR-14.2、EIR-15.3 | `test_asg05_member_views_and_downloads` |
 | TC-ASG-06 | S1 開啟 A1，並上傳合法 PDF 繳交 | 作業頁有檔案上傳控制項與繳交按鈕；建立一筆 S1 的 `Submission`，檔案存在 | FR-8.4、EIR-10.1、EIR-15.3 | `test_asg06_student_submits_pdf` |
@@ -651,7 +651,7 @@ Table 7 - Test Procedure Steps for TC-ASG
 | TC-ASG-09 | T1 下載 S1 的繳交檔案；S3 開啟同一個下載網址 | T1 下載的內容與 S1 上傳的相同；S3 導回 C1 課程頁 | FR-8.7、EIR-11.2、EIR-14.2、EIR-15.3 | `test_asg09_teacher_downloads_submission` |
 | TC-ASG-10 | T1 對 S1 的繳交送出分數 85 與評語 `寫得很好` | 表單有「儲存」按鈕；該繳交的分數為 85、評語為 `寫得很好` | FR-8.8、EIR-11.2 | `test_asg10_teacher_grades` |
 | TC-ASG-11 | T1 依序送出分數 -1、101、0、100 | -1、101 都拒絕儲存，分數欄旁有錯誤原因，分數不變；0、100 都儲存成功 | FR-8.9、EIR-11.3 | `test_asg11_score_out_of_range_rejected` |
-| TC-ASG-12 | T1 給 S1 85 分與評語；S1 開啟作業頁；T1 發布成績；S1 再開啟作業頁；S1 對發布成績的網址送出 `POST` | 發布前 S1 看到「成績尚未發布」、看不到分數與評語；發布後看到「85 / 100」與評語；T1 的作業頁有「發布成績」按鈕，S1 的沒有；S1 送出發布時導回 C1 課程頁，發布狀態不變 | FR-8.10、EIR-10.3、EIR-11.4 | `test_asg12_grades_visible_after_publish` |
+| TC-ASG-12 | T1 給 S1 85 分與評語；S1 開啟作業頁；T1 以 `GET` 開啟發布成績的網址；T1 以 `POST` 發布成績；S1 再開啟作業頁；S1 對發布成績的網址送出 `POST` | 發布前 S1 看到「成績尚未發布」、看不到分數與評語；T1 以 `GET` 開啟時不發布；`POST` 發布後 S1 看到「85 / 100」與評語；T1 的作業頁有「發布成績」按鈕，S1 的沒有；S1 送出發布時導回 C1 課程頁，發布狀態不變 | FR-8.10、EIR-10.3、EIR-11.4、EIR-12.1 | `test_asg12_grades_visible_after_publish` |
 | TC-ASG-13 | S1 已繳交並得 85 分；S3 未繳交；另一位學生 S4 繳交後退出 C1；T1 開啟 A1 的繳交狀況總表 | 列出 S1（已繳交、分數 85）與 S3（未繳交）；未給分者顯示「未評分」；不列出 S4（DD-3） | FR-8.11、EIR-11.1 | `test_asg13_status_table` |
 | TC-ASG-14 | T1 以非 PDF、過大的 PDF 當附件建立作業；S1 以非 PDF、過大的 PDF 繳交 | 都拒絕：不建立作業、不建立或修改 `Submission`；上傳欄位旁有錯誤原因；上傳控制項標示只接受單一 PDF、上限 10 MB | FR-8.12、FR-8.13、EIR-9.4 | `test_asg14_upload_rejects_non_pdf_or_too_large` |
 | TC-ASG-15 | 成績發布後，T1 把 S1 的分數改為 90、評語改為 `已更正`；S1 開啟作業頁 | S1 立即看到「90 / 100」與新評語，不需再次發布 | FR-8.14、EIR-10.3、EIR-11.2 | `test_asg15_edit_after_publish` |
@@ -662,7 +662,7 @@ Table 7 - Test Procedure Steps for TC-ASG
 #### 4.5.9 Assumptions and Constraints
 
 - 作業子網址（`/courses/<id>/assignments/...`）依實作決定。
-- 「10 MB」的位元組數 SRS、SDS 未定義（見 TC-COM-02）；TC-ASG-14 的過大檔案取明顯超過 10 MB 的大小，不測臨界值。
+- 「10 MB」依團隊決定（PR #16 審查）為 10 × 1024 × 1024 = 10,485,760 bytes；臨界值由 TC-COM-02 測試，TC-ASG-14 的過大檔案取超過 10,485,760 bytes 的大小。
 - TC-ASG-07 直接設定 `submitted_at` 與 `due_at`，不依賴執行當下的時間；時區依 DD-7 為 Asia/Taipei。
 - 重新繳交的確認對話框顯示時機（只在已繳交時出現）需要瀏覽器，TC-ASG-18 只檢查頁面包含說明文字；與 TC-CRS-25 相同，假設說明文字寫在頁面的 HTML 中。
 
@@ -689,7 +689,7 @@ Table 7 - Test Procedure Steps for TC-ASG
 | 名稱 | 內容 |
 | --- | --- |
 | 密碼 | `abc1234`（7 個字元）、`abcdefgh`（只有英文）、`12345678`（只有數字）、`abcd1234`（合法）、`password1`（合法）；`abcd1234` 與 `password1` 都在 Django 預設的常見密碼清單中，用來確認依 DD-5 沒有套用該規則 |
-| 檔案 | `a.pdf`、`a.PDF`、`a.docx`、`a.pdf.exe`、大小 10 MB 以內的 PDF、超過 10 MB 的 PDF |
+| 檔案 | `a.pdf`、`a.PDF`、`a.docx`、`a.pdf.exe`、剛好 10,485,760 bytes 的 PDF、10,485,761 bytes 的 PDF |
 | 使用者 | T1、T2、S1、S2、S3（見 4.0、4.6.4） |
 
 #### 4.6.6 Expected Test Results
@@ -709,7 +709,7 @@ Table 8 - Test Procedure Steps for TC-COM
 | Test Case | 輸入／動作 | 預期結果 | Requirement(s) Tested | pytest 函式 |
 | --- | --- | --- | --- | --- |
 | TC-COM-01 | 以 4.6.5 的五個密碼分別呼叫 `validate_password_rule` | `abc1234`、`abcdefgh`、`12345678` 拋出錯誤；`abcd1234`、`password1` 不拋出錯誤（DD-5：只使用 NFR-SEC-01 的規則） | NFR-SEC-01、FR-1.4 | `test_com01_password_rule` |
-| TC-COM-02 | 以 4.6.5 的檔案分別呼叫 `validate_pdf` | `a.pdf`、`a.PDF`、10 MB 以內的 PDF 不拋出錯誤；`a.docx`、`a.pdf.exe` 拋出「只接受 PDF 檔案」；超過 10 MB 的 PDF 拋出「檔案不可超過 10 MB」 | FR-8.12、FR-8.13、EIR-12.4、NFR-COM-02 | `test_com02_validate_pdf` |
+| TC-COM-02 | 以 4.6.5 的檔案分別呼叫 `validate_pdf` | `a.pdf`、`a.PDF`、10,485,760 bytes 的 PDF 不拋出錯誤；`a.docx`、`a.pdf.exe` 拋出「只接受 PDF 檔案」；10,485,761 bytes 的 PDF 拋出「檔案不可超過 10 MB」 | FR-8.12、FR-8.13、EIR-12.4、NFR-COM-02 | `test_com02_validate_pdf` |
 | TC-COM-03 | 以 T1、T2、S1、S2 對 C1 呼叫 `is_teacher`、`is_course_teacher`、`is_member` | `is_teacher`：T1、T2 為真，S1、S2 為假；`is_course_teacher`：只有 T1 為真；`is_member`：T1、S1 為真，T2、S2 為假 | NFR-SEC-02、FR-4.7 | `test_com03_permission_functions` |
 | TC-COM-04 | 以 T1、S1 呼叫套用 `teacher_required` 的測試 view | T1 回應 200；S1 導回 `/` | FR-3.1、NFR-SEC-02 | `test_com04_teacher_required` |
 | TC-COM-05 | 以 S1、T1 呼叫套用 `student_required` 的測試 view | S1 回應 200；T1 導回 `/` | FR-4.1、NFR-SEC-02 | `test_com05_student_required` |
@@ -722,7 +722,7 @@ Table 8 - Test Procedure Steps for TC-COM
 
 #### 4.6.9 Assumptions and Constraints
 
-- 「10 MB」的位元組數 SRS、SDS 未定義（10 × 1024 × 1024 或 10,000,000），因此 TC-COM-02 暫不測臨界值；團隊決定後再補上「剛好 10 MB 通過、多 1 個位元組不通過」的邊界輸入。
+- 「10 MB」SRS、SDS 未定義位元組數，依團隊決定（PR #16 審查）採用 10 × 1024 × 1024 = 10,485,760 bytes；TC-COM-02 以剛好 10,485,760 bytes（通過）與 10,485,761 bytes（不通過）測試臨界值。
 - Django 只有在 `DEBUG = False` 時才使用 `handler404`，TC-COM-11 需在測試中覆寫這個設定。
 - 人寫版（SD）與 Agent 版（QA）都依本組撰寫；Agent 版的指令須明確要求不讀 `tests/human/`（workflow 第 5 節）。
 
