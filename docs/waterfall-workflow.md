@@ -1,11 +1,11 @@
 # Mini Moodle Waterfall 組：工作流程
 
 > 最後修改：2026/12/13（期末專案）
-> 本文件以 PR 送審，三人在 PR 中同意、QA 審查後 Merge，即為期末的分工與工作流定案。
+> 本文件以 PR 送審，三人在 PR 中 Approve 或留言表示同意、QA 審查後 Merge，即為期末的分工與工作流定案。
 
 ## 1. 階段總覽
 
-每個階段結束後才進入下一階段（Waterfall）。
+原則上每個階段結束後才進入下一階段（Waterfall）。
 
 | 順序 | 階段 | 時間 | 內容與產出 | 結束方式 | 狀態 |
 | --- | --- | --- | --- | --- | --- |
@@ -50,16 +50,16 @@
 依期末投影片：人寫或審查會失敗的測試 → Agent 在 branch 實作到通過 → 人審 diff → Merge。
 
 - **Agent 不得修改或刪除測試**。實作過程中 Agent 改了測試，就 revert 重做
-- PR 要小：一個模組一個 PR，太大再拆
+- PR 要小：一個模組一個 PR（`common` 例外，見下表），太大再拆
 - 測試依 STS 撰寫，一條 STS 測試案例對應一個 pytest 測試函式，函式的 docstring 或名稱註明 STS 測試案例 ID
-- **核心模組先看 Mutation Score 再審查**：`common` 實作 PR 由 SD 跑一次 mutmut（只量 `common/`），結果附在 PR 說明；分數偏低代表測試抓不到錯，審查者可要求補測試後再合併
+- **核心模組先看 Mutation Score 再審查**：`common` 實作 PR 由 SD 跑一次 mutmut（只量 `common/`），結果附在 PR 說明；分數偏低（由審查者判斷）代表測試抓不到錯，審查者可要求補測試後再合併
 
 ### 測試與實作的 PR 拆法
 
 | | `common`（核心模組） | 其他模組 |
 | --- | --- | --- |
 | 做法 | 分開：人寫測試 PR、Agent 測試 PR 先合併，再開實作 PR | 同一個 PR、兩個 commit：先 commit 測試 → 負責人在 Agent 實作前審過 → Agent 實作再 commit |
-| 原因 | 兩套測試來自不同人，要分開比較，且都要在實作前完成 | 測試與實作由同一個負責人推動；`common` 之後 CI 已是必要檢查，只有測試的 PR 無法合併 |
+| 原因 | 兩套測試來自不同人，要分開比較，且都要在實作前完成 | 測試與實作由同一個負責人推動；`common` 實作合併後 CI 已是必要檢查，只有測試的 PR 無法合併 |
 | 審查時確認 | 實作 PR 的 Files changed 沒有 `tests/` | 實作那個 commit 沒有修改 `tests/` |
 
 ## 5. 核心模組與測試
@@ -96,7 +96,7 @@
 ### 審查
 
 - main 需至少一人 Approve 才能 Merge；**只有人可以 Merge**
-- 一般 PR 由 QA 審查；QA 自己的 PR（STS、`common` Agent 測試、`board`）由 RA 或 SD 審查
+- QA 以外的人開的 PR（包括他們叫 Agent 開的 Agent PR）原則上由 QA 審查；QA 自己開的或叫 Agent 開的 PR，依情況由 RA 或 SD 審查
 - 審查者在 PR 審查中寫明決定與理由（Agent PR 必填，供統計拒絕原因）
 
 ### AI 輔助審查
@@ -110,7 +110,7 @@
 
 - 只有 **STS** 與 **SDS 更新**需要簽核，三人都簽（作者也簽），與 SRS v1.0、SDS v1.0 相同
 - STS 與 SRS、SDS 一樣放 Version History、Review History、Approval History 三張表
-- 實作、測試、重構、整理 PR 走一般 PR 審查＋CI，不需簽核
+- 實作、測試、重構、整理 PR 走 PR 審查＋CI，不需簽核
 
 ## 8. AI 使用紀錄與 Agent PR
 
@@ -132,13 +132,13 @@ AI 起草測試時（不論是否為 Agent PR），log 那一列的「採用內�
 ### Agent PR 規則
 
 - **標記**：加 `agent` label，分支用 `agent/` 前綴並依內容命名（例如 `agent/courses-join`，不用人名）
-- **紀錄**：Agent 在同一個 PR 起草 `ai-usage-log.md` 的那一列（日期、階段、PR、工具、詢問內容、採用內容先寫 Agent 做了什麼）；「修改或拒絕內容」「理由」「人工審查者」「時間影響」由人填寫
-- **對話紀錄**：開 PR 當下就匯出並保存（報告附錄要用），以 PR 編號命名（`PR-15.md`；多段用 `PR-15-1.md`）
-- 不要清空或編輯掉 Agent 寫的 PR 說明
+- **紀錄**：Agent 在同一個 PR 起草 `ai-usage-log.md` 的那一列（日期、階段、PR、工具、詢問內容、採用內容先寫 Agent 做了什麼，審查後由人修正）；「修改或拒絕內容」「理由」「人工審查者」「時間影響」由人填寫
+- **對話紀錄**：開 PR 當下就匯出並保存（報告附錄要用），以 PR 編號命名（`PR-15.md`；同一個 PR 有多段對話時，用 `PR-15-1.md`、`PR-15-2.md`）
+- **PR 說明**：叫 Agent 開 PR 時，要求它照 `.github/pull_request_template.md` 撰寫；「測試與實作」由負責人勾選；人可以勾選或在後面補充，但不要刪改 Agent 寫的內容
 
 ### 被拒絕的 Agent PR
 
-被關閉、未合併的 Agent PR，紀錄不會進 main。實作與重構結束後、寫報告前，由 RA 開一個整理 PR 補記。
+被關閉、未合併的 Agent PR，紀錄不會進 main。實作與重構結束後、寫報告前，由 RA 開一個整理 PR，補上這些 PR 在 `ai-usage-log.md` 的紀錄。
 
 ## 9. 需求變更（沿用 SRS v1.0 簽核後的規則）
 

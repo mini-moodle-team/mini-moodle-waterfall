@@ -16,12 +16,14 @@
 - [ ] **本 PR 是 Agent PR**（Agent 自己 commit、自己開的 PR），且：
   - [ ] 已加 `agent` label，分支名稱為 `agent/…`
   - [ ] Agent 已在本 PR 起草 `ai-usage-log.md` 那一列（「PR」欄填 `#編號（Agent）`）
-  - [ ] 對話紀錄已匯出為 `PR-編號.md`
+  - [ ] 對話紀錄已匯出為 `PR-編號.md`（自行保存，供報告附錄使用）
   
 ## 測試與實作（有程式碼的 PR 填寫）
 
+<!-- 由負責人確認後勾選，不由 Agent 勾選 -->
+
 - [ ] 測試依 STS 撰寫並標明 STS 測試案例 ID，放在正確的資料夾（人寫 `human/`、AI 起草 `agent/`）
-- [ ] 測試 commit 在 Agent 實作前已審過，實作沒有修改或刪除任何測試
+- [ ] 測試在 Agent 實作前已審過（`common`：人寫和 Agent 測試 PR 已先合併；其他模組：本 PR 的測試 commit 已先審過），實作沒有修改或刪除任何測試
 - [ ] CI 通過（`common` 實作合併前，失敗的只能是尚未實作的 `common` 測試）
 - [ ] `common` 實作 PR：PR 說明已附 `common` 的 mutmut 結果
 
