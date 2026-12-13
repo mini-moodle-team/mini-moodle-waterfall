@@ -40,6 +40,7 @@
 | 12/09 | 設計 | — | Claude Opus 5.5 | 對照 GitHub 分支與簡報，檢查設計審查 log 的 Evidence 是否確實存在，並提出修改方式 | 檢查 12 條決定中 10 列有 Evidence 的項目，修正 SDS、architecture.md、module-list.md、UML 之間不一致之處；刪除 `__pycache__`、新增 `.gitignore`；PR 說明 | 不採用「把 TEMP.md 內容併入 prompt.md」，改為對照原始對話確認；DD-10 由 SD 從 AI 列出的三種做法中選 A；#12 不採用 AI 原建議的 view 簽名改法 | 附錄只能記錄實際送出的 prompt；DD-10 是設計決定，保留給組員；改簽名會影響 SDS 所有 view | SD；PR 由組員審查 | 節省約 2 小時 |
 | 12/10 | 設計 | — | Claude Opus 5.5 | 依 PR #9～#12 的審查紀錄與 commit 歷史起草 SDS 的 Review History 與 Approval History，並依 PR 範本起草簽核 PR 說明 | Review History 的格式與各列內容；Version History 1.0 列的補充；PR 說明 | PR #11 頁面 AI 無法讀取，該列由 SD 依自己的審查留言改寫並補上連結；PR #8 沒有審查紀錄，不列入；AI 建議簽核日期留空、Approve 後再補，SD 決定先填 12/10，日期不符再修改 | 審查紀錄必須對應 PR 上的實際內容，由 SD 逐列對照 PR 頁面確認 | SD；PR 由 RA、QA 審查 | 節省約 30 分鐘 |
 | 12/12～12/13 | 工作流 | #15 | Claude | 依期末專案說明與組內決定規劃期末分工與工作流；找出過時內容；起草 workflow、PR 模板、README、STS 骨架與 PR 說明，修改 ai-usage-log、architecture.md、module-list.md | 整學期階段總覽；PR 拆法；CI 在 `common` 實作合併後才設為必要檢查；`common` 實作 PR 附 mutmut 結果；STS 骨架；ai-usage-log 加 PR 欄並統一階段名稱 | 不採用 AI 建議的 pending 清單，改為延後 CI 必要檢查；log 不重複記 STS 測試案例 ID；RA 刪減 workflow 中多餘的說明 | 文件只寫必要規則，避免和其他章節重複；分工與流程由 RA 決定，並透過本 PR 讓組內確認 | RA；PR 由 SD、QA 審查 | 節省1小時 |
+| 12/13 | STS | #16 | Claude Opus 5.5 | 依 SRS v1.0、SDS v1.0、architecture.md、module-list.md 與 STS 範本起草 STS | 83 條測試案例、追溯矩陣、6 組測試細節、未自動化需求清單 | QA 要求逐條核對後，刪改 21 處沒有文件依據或不精確的內容（如 TC-ASG-16 的「附件也一併刪除」、子網址「由負責人決定」、302 狀態碼） | STS 只能依 SRS、SDS、architecture.md、module-list.md 撰寫，不加入推測 | QA；PR 由 RA、SD 審查 | 節省約 3 小時 |
 
 ## AI 出錯的例子
 
