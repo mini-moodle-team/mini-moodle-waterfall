@@ -96,7 +96,7 @@
 ### 審查
 
 - main 需至少一人 Approve 才能 Merge；**只有人可以 Merge**
-- QA 以外的人開的 PR（包括他們叫 Agent 開的 Agent PR）原則上由 QA 審查；QA 自己開的或叫 Agent 開的 PR ，依情況由 RA 或 SD 審查
+- QA 以外的人開的 PR（包括他們叫 Agent 開的 Agent PR）原則上由 QA 審查；QA 自己開的或叫 Agent 開的 PR，依情況由 RA 或 SD 審查
 - 審查者在 PR 審查中寫明決定與理由（Agent PR 必填，供統計拒絕原因）
 
 ### AI 輔助審查
@@ -134,7 +134,7 @@ AI 起草測試時（不論是否為 Agent PR），log 那一列的「採用內�
 - **標記**：加 `agent` label，分支用 `agent/` 前綴並依內容命名（例如 `agent/courses-join`，不用人名）
 - **紀錄**：Agent 在同一個 PR 起草 `ai-usage-log.md` 的那一列（日期、階段、PR、工具、詢問內容、採用內容先寫 Agent 做了什麼，審查後由人修正）；「修改或拒絕內容」「理由」「人工審查者」「時間影響」由人填寫
 - **對話紀錄**：開 PR 當下就匯出並保存（報告附錄要用），以 PR 編號命名（`PR-15.md`；同一個 PR 有多段對話時，用 `PR-15-1.md`、`PR-15-2.md`）
-- - **PR 說明**：叫 Agent 開 PR 時，要求它照 `.github/pull_request_template.md` 撰寫 ；「測試與實作」由負責人勾選；人可以勾選或在後面補充，但不要刪改 Agent 寫的內容
+- **PR 說明**：叫 Agent 開 PR 時，要求它照 `.github/pull_request_template.md` 撰寫；「測試與實作」由負責人勾選；人可以勾選或在後面補充，但不要刪改 Agent 寫的內容
 
 ### 被拒絕的 Agent PR
 
