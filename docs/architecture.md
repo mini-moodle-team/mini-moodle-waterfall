@@ -1,8 +1,8 @@
 # Architecture（架構設計文件）
 
 **Project name：** Mini Moodle
-**Date：** 2026-11-11
-**Version：** 0.1（草稿）
+**Date：** 2026-12-10
+**Version：** 0.2
 **By：** SD
 
 本文件依據 SRS v1.0（`docs/SRS.md`）與 UML（`uml/`）描述 Mini Moodle 的架構，作為架構雛形（`src/`）的設計依據。本文件不新增、不修改 SRS 的需求；SRS 未明定、但實作時必須決定的部分，記錄於第 7 章「設計決定」。
