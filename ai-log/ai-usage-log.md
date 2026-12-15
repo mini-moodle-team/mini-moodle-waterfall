@@ -42,6 +42,7 @@
 | 12/12～12/13 | 工作流 | #15 | Claude | 依期末專案說明與組內決定規劃期末分工與工作流；找出過時內容；起草 workflow、PR 模板、README、STS 骨架與 PR 說明，修改 ai-usage-log、architecture.md、module-list.md | 整學期階段總覽；PR 拆法；CI 在 `common` 實作合併後才設為必要檢查；`common` 實作 PR 附 mutmut 結果；STS 骨架；ai-usage-log 加 PR 欄並統一階段名稱 | 不採用 AI 建議的 pending 清單，改為延後 CI 必要檢查；log 不重複記 STS 測試案例 ID；RA 刪減 workflow 中多餘的說明 | 文件只寫必要規則，避免和其他章節重複；分工與流程由 RA 決定，並透過本 PR 讓組內確認 | RA；PR 由 SD、QA 審查 | 節省1小時 |
 | 12/13 | STS | #16 | Claude Opus 5.5 | 依 SRS v1.0、SDS v1.0、architecture.md、module-list.md 與 STS 範本起草 STS | 83 條測試案例、追溯矩陣、6 組測試細節、未自動化需求清單 | QA 要求逐條核對後，刪改 21 處沒有文件依據或不精確的內容（如 TC-ASG-16 的「附件也一併刪除」、子網址「由負責人決定」、302 狀態碼） | STS 只能依 SRS、SDS、architecture.md、module-list.md 撰寫，不加入推測 | QA；PR 由 RA、SD 審查 | 節省約 3 小時 |
 | 12/13 | STS | #16 | Claude Opus 5.5 | 依 RA 在 PR #16 的審查意見與團隊決定修改 STS | EIR-12.1、EIR-5.4、EIR-3.1 的補測；TC-CRS-05 改為只對應一個函式；EIR-14.1、EIR-15.1 移出未自動化表；寫入未自動化需求的驗證方式、10 MB = 10,485,760 bytes、CSS class 由 SD 決定；新增 Review History | 無 | 內容皆依 RA 的審查意見與團隊決定 | QA；PR 由 RA 複查 | 節省約 30 分鐘 |
+| 12/14 | STS | #17 | Claude Opus 5.5 | 讀取 #16 的 RA、SD 審查，依 SRS、SDS 前例準備 STS v1.0 簽核內容 | 版本改為 1.0；Version History、Review History（RA 複查、SD 審查）、Approval History；4.2.9、4.5.9 的假設改為 SD 已確認 | — | 內容皆依 #16 的審查紀錄 | QA；PR 由 RA、SD 簽核 | 節省約 5 分鐘 |
 
 ## AI 出錯的例子
 

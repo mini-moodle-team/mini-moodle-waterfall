@@ -1,8 +1,8 @@
 # Test Case Specification
 
 **Project name：** Mini Moodle
-**Date：** 2026-12-13
-**Version：** 0.1（草稿）
+**Date：** 2026-12-14
+**Version：** 1.0
 **By：** youchentsai（QA）
 
 ### Version History（版本紀錄）
@@ -10,17 +10,23 @@
 | 版本 | 日期 | 修改者 | 修改內容 | 修改原因 |
 | --- | --- | --- | --- | --- |
 | 0.1（草稿） | 2026-12-13 | youchentsai（QA） | 建立 STS 初稿：測試案例摘要、需求追溯矩陣、6 組測試案例細節 | 期末專案 Waterfall + AI：依 SRS v1.0、SDS v1.0 撰寫 STS |
+| 1.0 | 2026-12-14 | youchentsai（QA） | 依 #16 的 RA、SD 審查定版：RA 審查意見的修改與團隊決定（見 Review History）；4.2.9、4.5.9 的確認對話框假設改為 SD 已確認 | 三人簽核（workflow 第 7 節） |
 
 ### Review History（審查紀錄）
 
 | 日期 | 審查者 | 審查範圍（PR 編號） | 發現的問題 | 處理結果 |
 | --- | --- | --- | --- | --- |
 | 2026-12-13 | cloudberry317（RA） | STS v0.1（#16） | EIR-12.1：TC-CRS-08、TC-ASG-12 未檢查 GET 不改變資料，矩陣漏列 TC-ASG-03；EIR-5.4：沒有案例檢查課程設定頁的控制項；EIR-3.1：TC-CRS-09 未寫明 S1 看到課碼；TC-CRS-05 對應 4 個函式，違反一條案例對應一個函式；EIR-14.1、EIR-15.1 同時列為間接驗證與未自動化 | 依審查意見修改；並依團隊決定寫入未自動化需求的驗證方式、10 MB 的定義、CSS class 由 SD 決定 |
+| 2026-12-13 | cloudberry317（RA） | STS v0.1 複查（#16） | 無；確認所有審查意見與團隊決定都已正確修改 | Approve |
+| 2026-12-14 | Xyvlio（SD） | STS v0.1（#16） | 無須修改 STS。確認 TC-CRS-25、TC-ASG-18 的假設成立：確認對話框的說明文字寫在頁面 HTML 中（例如表單的 `data-confirm` 屬性），共用的 JavaScript 只負責顯示。給實作的提醒：LoginRequiredMiddleware 導向登入頁時會帶 `?next=`，TC-ACC-12、TC-ACC-13 判斷導向時只比對路徑；`RequestFactory` 建立的請求沒有 user，`common` 裝飾器測試需自行設定 `request.user` | Approve；4.2.9、4.5.9 的假設改為 SD 已確認（v1.0） |
 
 ### Approval History（簽核紀錄）
 
 | 版本 | 簽核者 | 角色 | 日期 |
 | --- | --- | --- | --- |
+| 1.0 | cloudberry317 | RA | 2026-12-14 |
+| 1.0 | Xyvlio | SD | 2026-12-14 |
+| 1.0 | youchentsai | QA | 2026-12-14 |
 
 ## Table of Contents
 
@@ -491,7 +497,7 @@ Table 4 - Test Procedure Steps for TC-CRS
 - 系所代碼錯誤、新增學生失敗（FR-5.4）的訊息文字 SRS、SDS 未規定，只檢查欄位有錯誤原因。
 - 加入課程的成功訊息文字 SRS、SDS 未規定，只檢查頁面有成功訊息。
 - 確認對話框的實際顯示與「取消」需要瀏覽器，見第 3 章。
-- TC-CRS-25 假設確認對話框的說明文字寫在頁面的 HTML 中（SDS 2.1：確認對話框放在頂層 `templates/`，以 HTML 與 JavaScript 實作）。如果實作改由 JavaScript 產生文字，這條測試需要調整。
+- TC-CRS-25 檢查確認對話框的說明文字在頁面的 HTML 中。SD 已確認（#16 審查）：說明文字寫在頁面 HTML 中（例如表單的 `data-confirm` 屬性），共用的 JavaScript 只負責顯示（SDS 2.1：確認對話框放在頂層 `templates/`）。
 
 ### 4.3 TC-ANN：公告（announcements）
 
@@ -664,7 +670,7 @@ Table 7 - Test Procedure Steps for TC-ASG
 - 作業子網址（`/courses/<id>/assignments/...`）依實作決定。
 - 「10 MB」依團隊決定（PR #16 審查）為 10 × 1024 × 1024 = 10,485,760 bytes；臨界值由 TC-COM-02 測試，TC-ASG-14 的過大檔案取超過 10,485,760 bytes 的大小。
 - TC-ASG-07 直接設定 `submitted_at` 與 `due_at`，不依賴執行當下的時間；時區依 DD-7 為 Asia/Taipei。
-- 重新繳交的確認對話框顯示時機（只在已繳交時出現）需要瀏覽器，TC-ASG-18 只檢查頁面包含說明文字；與 TC-CRS-25 相同，假設說明文字寫在頁面的 HTML 中。
+- 重新繳交的確認對話框顯示時機（只在已繳交時出現）需要瀏覽器，TC-ASG-18 只檢查頁面包含說明文字；說明文字寫在頁面的 HTML 中，與 TC-CRS-25 相同（SD 已確認，#16 審查）。
 
 ### 4.6 TC-COM：權限、PDF 檢查、密碼規則（common）
 
