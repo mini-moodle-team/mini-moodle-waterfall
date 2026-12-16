@@ -43,6 +43,7 @@
 | 12/13 | STS | #16 | Claude Opus 5.5 | 依 SRS v1.0、SDS v1.0、architecture.md、module-list.md 與 STS 範本起草 STS | 83 條測試案例、追溯矩陣、6 組測試細節、未自動化需求清單 | QA 要求逐條核對後，刪改 21 處沒有文件依據或不精確的內容（如 TC-ASG-16 的「附件也一併刪除」、子網址「由負責人決定」、302 狀態碼） | STS 只能依 SRS、SDS、architecture.md、module-list.md 撰寫，不加入推測 | QA；PR 由 RA、SD 審查 | 節省約 3 小時 |
 | 12/13 | STS | #16 | Claude Opus 5.5 | 依 RA 在 PR #16 的審查意見與團隊決定修改 STS | EIR-12.1、EIR-5.4、EIR-3.1 的補測；TC-CRS-05 改為只對應一個函式；EIR-14.1、EIR-15.1 移出未自動化表；寫入未自動化需求的驗證方式、10 MB = 10,485,760 bytes、CSS class 由 SD 決定；新增 Review History | 無 | 內容皆依 RA 的審查意見與團隊決定 | QA；PR 由 RA 複查 | 節省約 30 分鐘 |
 | 12/14 | STS | #17 | Claude Opus 5.5 | 讀取 #16 的 RA、SD 審查，依 SRS、SDS 前例準備 STS v1.0 簽核內容 | 版本改為 1.0；Version History、Review History（RA 複查、SD 審查）、Approval History；4.2.9、4.5.9 的假設改為 SD 已確認 | — | 內容皆依 #16 的審查紀錄 | QA；PR 由 RA、SD 簽核 | 節省約 5 分鐘 |
+| 12/16 | 實作 | #（PR 編號） | Claude Opus 5.5 | 依 architecture.md 第 1、3、4、7 章、SDS 2.1～2.3 與 4.1、module-list.md、workflow 第 3、6 節建立 Django 骨架與 CI | Django 專案（config、六個 app、共用 templates/base.html）、自訂 User 與第一個 migration、settings（LoginRequiredMiddleware、關閉預設密碼規則、台灣時間、繁體中文）、pytest.ini、tests 的 __init__.py、GitHub Actions、README 執行方式 | QA 要求逐項對照文件後，刪除沒有文件依據且非必要的內容（環境變數讀取 SECRET_KEY／DEBUG、自訂 ALLOWED_HOSTS、User 的 __str__ 與 REQUIRED_FIELDS、各 app 的 apps.py、空的 migrations 與 .gitkeep、CI 中 workflow 沒有寫的檢查步驟、README 的虛擬環境步驟） | 骨架只依 architecture.md、SDS、module-list.md、UML、workflow 撰寫，不加入推測；handler404 與 common 的實作留給 common 實作 PR（STS TC-COM-11） | QA | （自填） |
 
 ## AI 出錯的例子
 

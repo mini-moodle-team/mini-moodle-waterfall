@@ -1,0 +1,23 @@
+# workflow 第 6 節：每次 PR 與新 commit 自動執行 repo 內所有 pytest（人寫與 Agent 測試一起跑）。
+# mutmut 執行太慢，不放進 CI。
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 安裝套件
+        run: pip install -r requirements.txt
+      - name: 執行測試
+        run: pytest

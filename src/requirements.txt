@@ -1,0 +1,8 @@
+# 系統使用的套件（SOUP，SDS 第 5 章）
+Django>=5.2,<5.3
+
+# 開發與測試用（workflow 第 4～6 節）
+pytest
+pytest-django
+pytest-cov
+mutmut
