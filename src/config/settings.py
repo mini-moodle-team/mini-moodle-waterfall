@@ -81,6 +81,7 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+STATICFILES_DIRS = [BASE_DIR / "static"]
 
 # EIR-14.2：上傳的檔案存放於 src/uploads/（不放進 Git）。
 # 不設定 MEDIA_URL：檔案不直接公開，一律透過 view 檢查權限後才傳送（architecture.md 第 6 章）
