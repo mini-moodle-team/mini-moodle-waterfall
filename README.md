@@ -31,9 +31,22 @@ HW5：     設計 SDS（簽核）
 
 ## 執行方式
 
-<!-- 由 SD 建立 Django 骨架時補上：安裝套件、migrate、啟動伺服器、執行測試 -->
-
 技術：Python 3.12、Django 5.2 LTS、SQLite、pytest＋pytest-django。
+
+以下指令都在 `src/` 下執行：
+
+```bash
+cd src
+pip install -r requirements.txt
+
+python manage.py migrate      # 建立資料表（db.sqlite3，不放進 Git）
+python manage.py runserver    # 啟動伺服器：http://127.0.0.1:8000/
+
+pytest                        # 執行所有測試（與 CI 相同）
+pytest tests/human --cov=common   # 只跑人寫測試並量 common 的 Coverage（workflow 第 5 節）
+```
+
+每次 PR 與新 commit，GitHub Actions 會自動執行所有測試（`.github/workflows/ci.yml`）。
 
 ## AI 使用規則
 
