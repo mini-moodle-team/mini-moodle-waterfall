@@ -158,6 +158,12 @@ def c2_message(c2, t2):
 
 
 @pytest.fixture
+def c2_message_by_s1(c2, c1, s1):
+    """S1（C1 的成員）在 C2 的留言；Message 連到 User、不連到 Enrollment（DD-C）。"""
+    return _create_message(c2, s1)
+
+
+@pytest.fixture
 def c2_assignment(c2, create_assignment):
     return create_assignment(c2)
 

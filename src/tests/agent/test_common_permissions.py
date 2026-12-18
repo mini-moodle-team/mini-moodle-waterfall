@@ -36,7 +36,7 @@ def _assert_redirects_to(response, url):
     assert response["Location"] == url
 
 
-def test_com03_permission_functions(t1, t2, s1, s2, c1):
+def test_com03_permission_functions(t1, t2, s1, s2, c1, c2):
     """TC-COM-03"""
     from common.permissions import is_course_teacher, is_member, is_teacher
 
@@ -54,6 +54,8 @@ def test_com03_permission_functions(t1, t2, s1, s2, c1):
     assert is_member(s1, c1) is True
     assert is_member(t2, c1) is False
     assert is_member(s2, c1) is False
+    # S1 只加入 C1：is_member 必須依課程篩選
+    assert is_member(s1, c2) is False
 
 
 def test_com04_teacher_required(t1, s1):
@@ -99,6 +101,10 @@ def test_com07_course_teacher_required(t1, s1, t2, c1):
     _assert_redirects_to(
         _call(course_teacher_required, t2, course_id=c1.pk), COURSE_LIST)
 
+    # 課程不存在
+    _assert_redirects_to(
+        _call(course_teacher_required, t1, course_id=MISSING_ID), COURSE_LIST)
+
 
 @pytest.mark.usefixtures("m3")
 def test_com08_message_author_required(s1, s3, t1, c1, m1):
@@ -110,6 +116,12 @@ def test_com08_message_author_required(s1, s3, t1, c1, m1):
     for non_author in (s3, t1):
         _assert_redirects_to(
             _call(message_author_required, non_author, **url), _course_page(c1))
+
+    # 課程不存在（S1 是 M1 的作者）
+    _assert_redirects_to(
+        _call(message_author_required, s1,
+              course_id=MISSING_ID, message_id=m1.pk),
+        COURSE_LIST)
 
 
 @pytest.mark.usefixtures("m3")
@@ -125,10 +137,17 @@ def test_com09_author_or_course_teacher_required(s1, t1, s3, c1, m1):
         _call(message_author_or_course_teacher_required, s3, **url),
         _course_page(c1))
 
+    # 課程不存在（S1 是 M1 的作者）
+    _assert_redirects_to(
+        _call(message_author_or_course_teacher_required, s1,
+              course_id=MISSING_ID, message_id=m1.pk),
+        COURSE_LIST)
+
 
 def test_com10_resource_must_belong_to_course(
         t1, t2, s1, c1, m1, c1_announcement, c1_assignment,
-        c2_announcement, c2_message, c2_assignment, c2_submission,
+        c2_announcement, c2_message, c2_message_by_s1, c2_assignment,
+        c2_submission,
         create_assignment, create_submission):
     """TC-COM-10"""
     from common.permissions import (
@@ -176,10 +195,14 @@ def test_com10_resource_must_belong_to_course(
                 _call(decorator, t1, course_id=c1.pk, **missing), COURSE_LIST)
 
     # T1 不是 M1 的作者，message_author_required 沒有 T1 通過的情況，只測不通過。
-    # C2 的留言由 T2 發表：若沒有檢查歸屬，T2 會以作者身分通過。
     for user, message_id, target in (
+            # T1 是 C1 成員但不是作者：導回 C1 課程頁（沒有檢查歸屬也會因不是作者而導回）
             (t1, c2_message.pk, _course_page(c1)),
+            # T2 是作者但不是 C1 成員：導回課程列表，不能因為是作者就通過
             (t2, c2_message.pk, COURSE_LIST),
+            # S1 是 C1 成員也是作者：只有「留言不屬於網址中的課程」會擋下，用來測出漏寫歸屬檢查
+            (s1, c2_message_by_s1.pk, _course_page(c1)),
+            # 留言不存在：導回課程列表
             (t1, MISSING_ID, COURSE_LIST)):
         _assert_redirects_to(
             _call(message_author_required, user,
