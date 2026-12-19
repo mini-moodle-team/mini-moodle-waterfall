@@ -17,4 +17,4 @@ class Announcement(models.Model):
 
     class Meta:
         # 由新到舊（SDS 4.3.2）
-        ordering = ["-created_at"]
+        ordering = ["-created_at", "-id"]

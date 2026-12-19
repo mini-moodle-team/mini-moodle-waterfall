@@ -19,4 +19,5 @@ class Message(models.Model):
 
     class Meta:
         # 由舊到新（FR-7.3）
-        ordering = ["created_at"]
+        ordering = ["created_at", "id"]
+
