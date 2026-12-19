@@ -44,6 +44,8 @@
 | 12/13 | STS | #16 | Claude Opus 5.5 | 依 RA 在 PR #16 的審查意見與團隊決定修改 STS | EIR-12.1、EIR-5.4、EIR-3.1 的補測；TC-CRS-05 改為只對應一個函式；EIR-14.1、EIR-15.1 移出未自動化表；寫入未自動化需求的驗證方式、10 MB = 10,485,760 bytes、CSS class 由 SD 決定；新增 Review History | 無 | 內容皆依 RA 的審查意見與團隊決定 | QA；PR 由 RA 複查 | 節省約 30 分鐘 |
 | 12/14 | STS | #17 | Claude Opus 5.5 | 讀取 #16 的 RA、SD 審查，依 SRS、SDS 前例準備 STS v1.0 簽核內容 | 版本改為 1.0；Version History、Review History（RA 複查、SD 審查）、Approval History；4.2.9、4.5.9 的假設改為 SD 已確認 | — | 內容皆依 #16 的審查紀錄 | QA；PR 由 RA、SD 簽核 | 節省約 5 分鐘 |
 | 12/16 | 實作 | #18 | Claude Opus 5.5 | 依 architecture.md 第 1、3、4、7 章、SDS 2.1～2.3 與 4.1、module-list.md、workflow 第 3、6 節建立 Django 骨架與 CI | Django 專案（config、六個 app、共用 templates/base.html）、自訂 User 與第一個 migration、settings（LoginRequiredMiddleware、關閉預設密碼規則、台灣時間、繁體中文）、pytest.ini、tests 的 __init__.py、GitHub Actions、README 執行方式 | QA 要求逐項對照文件後，刪除沒有文件依據且非必要的內容（環境變數讀取 SECRET_KEY／DEBUG、自訂 ALLOWED_HOSTS、User 的 __str__ 與 REQUIRED_FIELDS、各 app 的 apps.py、空的 migrations 與 .gitkeep、CI 中 workflow 沒有寫的檢查步驟、README 的虛擬環境步驟） | 骨架只依 architecture.md、SDS、module-list.md、UML、workflow 撰寫，不加入推測；handler404 與 common 的實作留給 common 實作 PR（STS TC-COM-11） | QA | 節省約 5 小時 |
+| 12/18 | 實作 | #19（Agent） | Claude Code／Claude Opus 5.5 | 依 STS 4.6 起草 common 的 Agent 版測試 | 依 STS 4.6、SDS 4.6、module-list.md 撰寫 TC-COM-01～TC-COM-11 共 11 個測試與測試資料 fixture，並在 PR 說明列出每個測試失敗的原因與文件沒有寫明的地方；測試檔：`test_common_password.py`、`test_common_pdf.py`、`test_common_permissions.py`（另有 `conftest.py`），都在 `src/tests/agent/` | 依 RA 審查補測三處：C1 成員在 C2 的留言（TC-COM-10）、其他三個裝飾器的課程不存在（TC-COM-07～09）、is_member(s1, c2)（TC-COM-03） | 對照 STS 4.6、SDS 4.6、module-list.md 逐條審查；以照文件寫的參考實作執行，14 個測試全部通過；20 種刻意寫錯的實作都被測試抓到 | QA；PR 由 RA 審查 | 節省約 3 小時 |
+| 12/18 | 實作 | #19 | Claude Opus 5.5 | 依 STS 4.6、SDS 4.6、module-list.md 審查 #19 的 Agent 版測試 | 逐條對照文件；以照文件寫的參考實作執行測試（14 個通過），並以 20 種刻意寫錯的實作確認測試都會失敗；判斷 Agent 列出的 9 點，第 1 點（驗證函式的匯入位置）需與 SD 決定 | RA 複審時發現 AI 審查漏掉三個測試缺口，依 RA 意見補測 | 參考實作只在暫存區執行，不放進 repo | QA | 節省約 1 小時 |
 
 ## AI 出錯的例子
 
@@ -53,3 +55,4 @@
 - AI 起草的 FR 遺漏「教師在哪裡看到課碼」（→ FR-3.10），以及「學生查看作業」「教師下載繳交檔案」（→ FR-8.3、FR-8.7），導致作業功能無法運作；RA 追問與檢查時才發現
 - AI 審查 PR #4 時回報 NFR-SEC-02 有亂碼，RA 要求重新檢查後發現是 AI 讀取工具的顯示問題，檔案內容正常
 - AI 建議同時使用 Django 與 Flask，但兩者功能重疊，最後只採用 Django
+- AI 審查 PR #19 時，以 20 種刻意寫錯的實作驗證 Agent 測試，宣稱測試完整；但只測了「整個功能寫錯」，沒測「單一裝飾器漏寫」或「篩選條件少一個」。RA 複審發現 3 個缺口，依 RA 意見補測（#19）。
