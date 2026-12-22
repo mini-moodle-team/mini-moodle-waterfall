@@ -141,6 +141,12 @@ def c2_message(c2, s4):
 
 
 @pytest.fixture
+def c2_s1_message(c2, s1):
+    # needed for TC-COM-10; s1 stays unenrolled in c2 so is_member(s1, c2) stays False
+    return Message.objects.create(course=c2, author=s1, body="S1 message in C2")
+
+
+@pytest.fixture
 def c2_assignment(c2):
     return Assignment.objects.create(
         course=c2,

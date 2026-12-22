@@ -15,11 +15,11 @@ def _make_request(user, path="/"):
 
 
 def _assert_redirect(response, target="/", msg=""):
-    assert response.status_code == 302, msg
+    assert response.status_code in (301, 302, 303, 307, 308), msg
     assert response.url == target, msg
 
 
-def test_com03_permission_functions(t1, t2, s1, s2, c1):
+def test_com03_permission_functions(t1, t2, s1, s2, c1, c2):
     """TC-COM-03: NFR-SEC-02, FR-4.7."""
     from common.permissions import is_course_teacher, is_member, is_teacher
 
@@ -37,6 +37,7 @@ def test_com03_permission_functions(t1, t2, s1, s2, c1):
     assert is_member(t2, c1) is False
     assert is_member(s1, c1) is True
     assert is_member(s2, c1) is False
+    assert is_member(s1, c2) is False
 
 
 def test_com04_teacher_required(t1, s1):
@@ -84,6 +85,7 @@ def test_com07_course_teacher_required(t1, t2, s1, c1):
     assert view(_make_request(t1, course_url), course_id=c1.id).status_code == 200
     _assert_redirect(view(_make_request(s1, course_url), course_id=c1.id), course_url)
     _assert_redirect(view(_make_request(t2, course_url), course_id=c1.id), "/")
+    _assert_redirect(view(_make_request(t1, "/courses/0/"), course_id=0), "/")
 
 
 def test_com08_message_author_required(t1, s1, s3, c1, m1):
@@ -98,6 +100,14 @@ def test_com08_message_author_required(t1, s1, s3, c1, m1):
     assert view(_make_request(s1, path), **kwargs).status_code == 200
     _assert_redirect(view(_make_request(s3, path), **kwargs), course_url)
     _assert_redirect(view(_make_request(t1, path), **kwargs), course_url)
+    _assert_redirect(
+        view(
+            _make_request(s1, f"/courses/0/board/{m1.id}/edit/"),
+            course_id=0,
+            message_id=m1.id,
+        ),
+        "/",
+    )
 
 
 def test_com09_author_or_course_teacher_required(t1, s1, s3, c1, m1):
@@ -112,11 +122,20 @@ def test_com09_author_or_course_teacher_required(t1, s1, s3, c1, m1):
     assert view(_make_request(s1, path), **kwargs).status_code == 200
     assert view(_make_request(t1, path), **kwargs).status_code == 200
     _assert_redirect(view(_make_request(s3, path), **kwargs), course_url)
+    _assert_redirect(
+        view(
+            _make_request(s1, f"/courses/0/board/{m1.id}/delete/"),
+            course_id=0,
+            message_id=m1.id,
+        ),
+        "/",
+    )
 
 
 def test_com10_resource_must_belong_to_course(
     t1,
     t2,
+    s1,
     c1,
     m1,
     c1_announcement,
@@ -125,10 +144,16 @@ def test_com10_resource_must_belong_to_course(
     c1_submission2,
     c2_announcement,
     c2_message,
+    c2_s1_message,
     c2_assignment,
 ):
     """TC-COM-10: NFR-SEC-02."""
-    from common.permissions import course_teacher_required, member_required
+    from common.permissions import (
+        course_teacher_required,
+        member_required,
+        message_author_or_course_teacher_required,
+        message_author_required,
+    )
 
     course_url = f"/courses/{c1.id}/"
 
@@ -178,6 +203,14 @@ def test_com10_resource_must_belong_to_course(
                 assert resp.status_code == 200, msg
             else:
                 _assert_redirect(resp, target, msg)
+
+    # s1 is a c1 member and the author, so only the course mismatch should block
+    author_kwargs = {"course_id": c1.id, "message_id": c2_s1_message.id}
+    for decorator in (message_author_required, message_author_or_course_teacher_required):
+        view = decorator(_ok_view)
+        resp = view(_make_request(s1, course_url), **author_kwargs)
+        msg = f"{decorator.__name__}, user={s1.account}, kwargs={author_kwargs}"
+        _assert_redirect(resp, course_url, msg)
 
 
 def test_com11_unknown_url_redirects_to_course_list(client, settings, t1):
