@@ -107,8 +107,12 @@ def test_brd02_member_posts_message(client, s1, t1, c1):
 
 
 @pytest.mark.usefixtures("m1", "m3")
-def test_brd03_messages_flat_oldest_first(client, s1, c1):
+def test_brd03_messages_flat_oldest_first(client, s1, t2, c1, c2):
     """TC-BRD-03"""
+    # 每門課程有自己的留言板（FR-7.1）：C2 的留言不出現在 C1 的留言板
+    other_body = "其他課程的留言"
+    Message.objects.create(course=c2, author=t2, body=other_body)
+
     oldest = datetime(2026, 12, 2, 9, 0, tzinfo=TAIPEI)
     middle = datetime(2026, 12, 2, 10, 0, tzinfo=TAIPEI)
     newest = datetime(2026, 12, 2, 11, 0, tzinfo=TAIPEI)
@@ -128,6 +132,7 @@ def test_brd03_messages_flat_oldest_first(client, s1, c1):
                  for body in ("第一則留言", "第二則留言", "第三則留言")]
     assert -1 not in positions
     assert positions == sorted(positions)
+    assert other_body not in content
     # 沒有回覆特定留言的控制項（EIR-8.1）
     assert "回覆" not in content
 
@@ -216,6 +221,14 @@ def test_brd08_withdrawn_author_cannot_modify(client, s1, c1, m1):
     response = client.post(_delete_url(c1, m1))
     _assert_redirects_to(response, COURSE_LIST)
     _assert_unchanged(m1)
+
+    # 退出後不能進入課程（FR-4.7）：不能開啟留言板，也不能發表留言
+    _assert_redirects_to(client.get(_board_url(c1)), COURSE_LIST)
+
+    count = Message.objects.filter(course=c1).count()
+    response = client.post(_post_url(c1), {"body": BODY})
+    _assert_redirects_to(response, COURSE_LIST)
+    assert Message.objects.filter(course=c1).count() == count
 
 
 @pytest.mark.usefixtures("m1", "m3")
