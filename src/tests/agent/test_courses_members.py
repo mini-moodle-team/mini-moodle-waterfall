@@ -22,10 +22,10 @@ def _assert_redirects_to(response, url):
 
 def test_crs21_member_list(client, t1, s1, c1):
     """TC-CRS-21：成員名單的內容（FR-5.1、FR-5.2、EIR-6.1）。"""
-    # 讓姓名與帳號不同，確認畫面同時顯示姓名與帳號
-    t1.name = "王教師"
+    # 讓姓名與帳號不同，且姓名不含「教師」「學生」，避免漏掉身分欄仍通過
+    t1.name = "王小明"
     t1.save()
-    s1.name = "林學生"
+    s1.name = "林美華"
     s1.save()
 
     for user in (t1, s1):
@@ -35,10 +35,12 @@ def test_crs21_member_list(client, t1, s1, c1):
         html = response.content.decode("utf-8")
         assert t1.name in html
         assert t1.account in html
-        assert "教師" in html
         assert s1.name in html
         assert s1.account in html
-        assert "學生" in html
+        # 移除 T1 頁面的「新增學生」按鈕文字，避免身分「學生」被按鈕文字誤判
+        html_without_add_btn = html.replace("新增學生", "")
+        assert "教師" in html_without_add_btn
+        assert "學生" in html_without_add_btn
 
 
 def test_crs22_teacher_adds_student(client, t1, s1, s2, c1):

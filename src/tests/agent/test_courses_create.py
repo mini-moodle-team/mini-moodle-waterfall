@@ -173,7 +173,7 @@ def test_crs07_teacher_edits_course_info(client, t1, t2, s1, c1):
     client.force_login(t2)
     t2_res = client.post(
         _settings_url(c1),
-        {"name": "他師竄改", "description": "他師竄改", "dept_code": "EE"},
+        {"name": "其他教師竄改", "description": "其他教師竄改", "dept_code": "EE"},
     )
     _assert_redirects_to(t2_res, COURSE_LIST)
     c1.refresh_from_db()

@@ -33,7 +33,8 @@ def test_crs13_join_with_valid_code(client, s2, c1):
     manage_res = client.get(MANAGE_URL)
     assert manage_res.status_code == 200
     manage_html = manage_res.content.decode("utf-8")
-    assert c1.name in manage_html
+    # 用退出網址確認 C1 列在已加入課程中，避免課程名稱僅出現在成功訊息裡而誤判
+    assert _withdraw_url(c1) in manage_html
 
     # STS 4.2.9：成功訊息文字未規定，檢查頁面有成功訊息（使用 Django messages）
     messages = list(manage_res.context["messages"])

@@ -28,6 +28,12 @@ def _assert_redirects_to(response, url):
 
 def test_crs09_course_list_shows_own_courses(client, t1, s1, s2, c1, c2):
     """TC-CRS-09：課程列表顯示使用者所屬的課程（FR-3.9、FR-3.10、EIR-3.1）。"""
+    # 改用較獨特的課程名稱，避免短字串碰巧出現在 CSRF token 中
+    c1.name = "軟體工程導論"
+    c1.save()
+    c2.name = "作業系統實務"
+    c2.save()
+
     # T1 看到 C1 的名稱與課碼、看不到 C2
     client.force_login(t1)
     t1_res = client.get(COURSE_LIST)
@@ -92,7 +98,7 @@ def test_crs11_code_status_only_for_teacher(client, t1, s1, c1):
     assert "課程設定" not in s1_html
     assert _settings_url(c1) not in s1_html
 
-    # 暫停課碼後，T1 看到「已暫停」與「課程設定」入口
+    # 暫停課碼後，T1 看到「已暫停」與「課程設定」入口；S1 仍看不到「已暫停」與「可使用」
     c1.code_suspended = True
     c1.save()
     client.force_login(t1)
@@ -102,6 +108,15 @@ def test_crs11_code_status_only_for_teacher(client, t1, s1, c1):
     assert "已暫停" in t1_suspended_html
     assert "可使用" not in t1_suspended_html
     assert "課程設定" in t1_suspended_html
+
+    client.force_login(s1)
+    s1_suspended_res = client.get(_course_page(c1))
+    assert s1_suspended_res.status_code == 200
+    s1_suspended_html = s1_suspended_res.content.decode("utf-8")
+    assert "已暫停" not in s1_suspended_html
+    assert "可使用" not in s1_suspended_html
+    assert "課程設定" not in s1_suspended_html
+    assert _settings_url(c1) not in s1_suspended_html
 
 
 def test_crs12_manage_courses_page(client, t1, s1, c1):
