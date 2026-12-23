@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}新增學生 - {{ course.name }} - Mini Moodle{% endblock %}
+
+{% block content %}
+<h1>新增學生</h1>
+
+<form method="post" action="{% url 'courses:add_student' course.pk %}">
+  {% csrf_token %}
+  {% for field in form %}
+    <div>
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% for error in field.errors %}
+        <span class="error-message">{{ error }}</span>
+      {% endfor %}
+    </div>
+  {% endfor %}
+  <button type="submit">新增學生</button>
+</form>
+
+<p><a href="{% url 'courses:member_list' course.pk %}">返回成員名單</a></p>
+{% endblock %}
