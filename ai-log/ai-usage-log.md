@@ -67,7 +67,8 @@
 | 12/23 | 實作 | #26 | Claude（聊天）／Claude Opus 5.6 | 起草給 Claude Code 的 accounts 指令；檢查測試計畫；依 STS 4.1、SDS 4.1 協助審查測試與實作 | 以暫時的參考實作與 24 種刻意寫錯的實作檢查測試（20/24 → 24/24）；複查實作，72 個測試通過 | 無 | 參考實作只在暫存區執行，不放進 repo；審查與寫程式使用不同的 AI 對話（workflow 第 7 節） | SD | 節省約 2 小時 |
 | 12/23 | 實作 | #27（Agent） | Antigravity / Gemini 4 Neon | 依 STS 4.0、4.3 起草 `announcements` 測試，依審查意見修改後，依 SDS 4.3、4.6、module-list.md 提出實作計畫並實作 | 測試檔：`src/tests/agent/test_announcements.py`（TC-ANN-01～TC-ANN-06）；實作：`announcements` 的 `AnnouncementForm`、views、urls、表單範本 `form.html`，並在 `courses/templates/courses/course_page.html` 補上教師限定控制項；實作未修改測試，CI 通過 | 依 RA 審查補測 TC-ANN-01、02：送出按鈕文字、`data-confirm` 說明文字、刪除後其他公告仍存在、編輯表單帶入原內容 | 原測試漏掉這些情況也會通過（EIR-12.1、SDS 4.3.3）；文件未規定的項目由 RA 決定（見 PR 注意事項） | RA；PR 由 QA 審查 | 節省約 2 小時 |
 | 12/23 | 實作 | #27 | Claude(chat) / Claude Opus 5.6 | 依 STS 4.3、SDS 4.3、4.6 協助 RA 審查 `announcements` 的測試、實作計畫與 diff | 測試修改意見（TC-ANN-01、02）；以暫時的參考實作與 22 種刻意寫錯的實作檢查測試（17/22 → 21/22）；複查實作，78 個測試通過 | 無 | 剩下 1 種（公告存到其他課程）不再補測，改在審查 diff 時確認；是否修改由 RA 決定 | RA | 節省約 30 分鐘 |
-| 12/24 | 實作 | #28（Agent） | Antigravity / Gemini 4 Neon | 依 STS 4.0、4.5、4.2 起草 `assignments` 與 `TC-CRS-19` 測試，審查修改後依 SDS 4.5、4.6、module-list.md 提出實作計畫並實作 | 測試檔：`src/tests/agent/` 的 `test_assignments_manage.py`、`test_assignments_submit.py`、`test_assignments_grade.py`（TC-ASG-01～TC-ASG-18）與 `test_courses_access.py`（TC-CRS-19）；實作：`assignments` 的 models 方法、forms、11 個 views、urls 與 4 個模板（`list.html`、`form.html`、`detail.html`、`status_table.html`）；實作未修改測試，CI 通過 |  |  |  |  |
+| 12/24 | 實作 | #28（Agent） | Antigravity / Gemini 4 Neon | 依 STS 4.0、4.5、4.2 起草 `assignments` 與 `TC-CRS-19` 測試，審查修改後依 SDS 4.5、4.6、module-list.md 提出實作計畫並實作 | 測試檔：`src/tests/agent/` 的 `test_assignments_manage.py`、`test_assignments_submit.py`、`test_assignments_grade.py`（TC-ASG-01～18）、`test_courses_access.py`（TC-CRS-19）；實作：`assignments` 的 models 方法、forms、views、urls 與 4 個模板；未修改測試，CI 通過 | 依 RA 審查補測 9 項（例如 TC-ASG-13 隨機失敗、教師不能繳交、非成員不能下載附件）；實作小修 4 點（例如還沒繳交也顯示「成績尚未發布」） | 原測試漏掉這些情況也會通過；EIR-10.3 要求發布前顯示「成績尚未發布」；文件未規定的項目由 RA 決定（見 PR 注意事項） | RA；PR 由 QA 審查 | 節省約 5 小時 |
+| 12/24 | 實作 | #28 | Claude(chat) / Claude Opus 5.6 | 依 STS 4.5、SDS 4.5、4.6 協助 RA 審查 `assignments` 的測試、實作計畫與 diff | 測試修改意見 9 項；以暫時的參考實作與 77 種刻意寫錯的實作檢查測試（52/77 → 66/77）；計畫補上「上傳資料夾不存在時自動建立」；實作小修 4 點 | 無 | 剩下的缺口不再補測，改在審查 diff 時逐一實測（見 PR 注意事項）；是否修改由 RA 決定 | RA | 節省約 2 小時 |
 
 ## AI 出錯的例子
 
@@ -79,3 +80,4 @@
 - AI 建議同時使用 Django 與 Flask，但兩者功能重疊，最後只採用 Django
 - AI 審查 PR #19 時，以 20 種刻意寫錯的實作驗證 Agent 測試，宣稱測試完整；但只測了「整個功能寫錯」，沒測「單一裝飾器漏寫」或「篩選條件少一個」。RA 複審發現 3 個缺口，依 RA 意見補測（#19）。
 - AI 起草 TC-CRS-21 時，把測試資料的姓名設為「王教師」「林學生」，再檢查頁面有沒有「教師」「學生」；成員名單就算漏掉身分欄，測試也會通過。RA 以 Claude 協助審查時發現，改用不含身分文字的姓名（#24）。
+- AI 起草 TC-ASG-13 時，以頁面不含「S4」確認已退出的學生沒有列出；但頁面的 CSRF token 是亂數，偶爾剛好包含「S4」，程式正確測試也會失敗（重跑 300 次失敗 3 次）。RA 以 Claude 協助審查時發現，改用不會出現在 token 的帳號（#28）。
