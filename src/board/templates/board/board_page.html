@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}{{ course.name }} 留言板{% endblock %}
+
+{% block content %}
+<h1>{{ course.name }} 留言板</h1>
+
+{# 單層列表，由舊到新，不提供回覆（FR-7.3、EIR-8.1） #}
+<ul>
+  {% for message in board_messages %}
+  <li>
+    <p>{{ message.author.name }}　{{ message.created_at }}</p>
+    <p>{{ message.body|linebreaksbr }}</p>
+    {# 編輯只顯示在自己的留言上；刪除另顯示給該課程教師（EIR-8.3） #}
+    {% if message.author_id == user.pk %}
+    <a href="{% url 'board:edit_message' course.pk message.pk %}">編輯</a>
+    {% endif %}
+    {% if message.author_id == user.pk or is_course_teacher %}
+    <form method="post" action="{% url 'board:delete_message' course.pk message.pk %}"
+          data-confirm="確定要刪除這則留言嗎？刪除後無法復原。">
+      {% csrf_token %}
+      <button type="submit">刪除</button>
+    </form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+
+{# 輸入欄位與「送出」按鈕（EIR-8.4） #}
+<form method="post" action="{% url 'board:post_message' course.pk %}">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">送出</button>
+</form>
+{% endblock %}
