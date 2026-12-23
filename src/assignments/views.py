@@ -89,7 +89,10 @@ def _build_status_table_context(course, assignment, invalid_submission_id=None, 
             if invalid_submission_id == sub.pk and invalid_form is not None:
                 row_form = invalid_form
             else:
-                row_form = GradeForm(submission=sub)
+                row_form = GradeForm(
+                    submission=sub,
+                    auto_id=f"id_sub_{sub.pk}_%s",
+                )
         rows.append(
             {
                 "student": student,
@@ -333,9 +336,13 @@ def grade(request, course_id, assignment_id, submission_id):  # FR-8.8„ÄÅFR-8.9„
     course = Course.objects.get(pk=course_id)
     assignment = Assignment.objects.get(pk=assignment_id)
     submission = Submission.objects.select_related("assignment").get(pk=submission_id)
-    form = GradeForm(request.POST, submission=submission)
+    form = GradeForm(
+        request.POST,
+        submission=submission,
+        auto_id=f"id_sub_{submission.pk}_%s",
+    )
     if form.is_valid():
-        submission.save()
+        submission.save(update_fields=["score", "comment"])
         return redirect(
             "assignments:status_table",
             course_id=course.pk,
