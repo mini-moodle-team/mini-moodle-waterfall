@@ -1,0 +1,8 @@
+{# 共用確認對話框（EIR-12.1、EIR-12.2）：說明文字來自各表單的 data-confirm，由 confirm_dialog.js 填入 #}
+{% load static %}
+<dialog id="confirm-dialog" aria-labelledby="confirm-dialog-message">
+  <p id="confirm-dialog-message"></p>
+  <button type="button" id="confirm-dialog-ok">確認</button>
+  <button type="button" id="confirm-dialog-cancel" autofocus>取消</button>
+</dialog>
+<script src="{% static 'confirm_dialog.js' %}"></script>
