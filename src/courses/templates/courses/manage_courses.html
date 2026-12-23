@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}管理課程 - Mini Moodle{% endblock %}
+
+{% block content %}
+<h1>管理課程</h1>
+
+{% if messages %}
+  <ul>
+    {% for message in messages %}
+      <li>{{ message }}</li>
+    {% endfor %}
+  </ul>
+{% endif %}
+
+<section>
+  <h2>以課碼加入課程</h2>
+  <form method="post" action="{% url 'courses:join_course' %}">
+    {% csrf_token %}
+    {% for field in form %}
+      <div>
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for error in field.errors %}
+          <span class="error-message">{{ error }}</span>
+        {% endfor %}
+      </div>
+    {% endfor %}
+    <button type="submit">加入</button>
+  </form>
+</section>
+
+<section>
+  <h2>已加入的課程</h2>
+  {% if courses %}
+    <ul>
+      {% for course in courses %}
+        <li>
+          <a href="{% url 'courses:course_page' course.pk %}">{{ course.name }}</a>
+          （課碼：{{ course.course_code }}）
+          <form method="post" action="{% url 'courses:withdraw' course.pk %}" data-confirm="確定要退出此課程嗎？退出後，已繳交的作業與已發表的留言仍會保留。">
+            {% csrf_token %}
+            <button type="submit">退出</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>目前尚未加入任何課程。</p>
+  {% endif %}
+</section>
+
+<p><a href="{% url 'courses:course_list' %}">返回課程列表</a></p>
+{% endblock %}

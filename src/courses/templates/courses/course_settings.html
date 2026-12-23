@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}課程設定 - {{ course.name }} - Mini Moodle{% endblock %}
+
+{% block content %}
+<h1>課程設定</h1>
+
+<form method="post" action="{% url 'courses:course_settings' course.pk %}">
+  {% csrf_token %}
+  {% for field in form %}
+    <div>
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% for error in field.errors %}
+        <span class="error-message">{{ error }}</span>
+      {% endfor %}
+    </div>
+  {% endfor %}
+  <button type="submit">儲存</button>
+</form>
+
+<section>
+  <h2>課碼管理</h2>
+  <p>課碼：{{ course.course_code }}（目前狀態：{% if course.code_suspended %}已暫停{% else %}可使用{% endif %}）</p>
+  {% if course.code_suspended %}
+    <form method="post" action="{% url 'courses:course_settings' course.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="resume">
+      <button type="submit">恢復課碼</button>
+    </form>
+  {% else %}
+    <form method="post" action="{% url 'courses:course_settings' course.pk %}" data-confirm="確定要暫停此課碼嗎？暫停期間學生將無法以課碼加入課程。">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="suspend">
+      <button type="submit">暫停課碼</button>
+    </form>
+  {% endif %}
+</section>
+
+<p><a href="{% url 'courses:course_page' course.pk %}">返回課程頁</a></p>
+{% endblock %}

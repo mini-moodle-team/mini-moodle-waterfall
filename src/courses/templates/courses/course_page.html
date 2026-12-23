@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}{{ course.name }} - Mini Moodle{% endblock %}
+
+{% block content %}
+<h1>{{ course.name }}</h1>
+
+{% if course.description %}
+  <p>{{ course.description|linebreaksbr }}</p>
+{% endif %}
+
+<p>課碼：{{ course.course_code }}</p>
+
+{% if is_course_teacher %}
+  <p>課碼狀態：{% if course.code_suspended %}已暫停{% else %}可使用{% endif %}</p>
+  <p><a href="{% url 'courses:course_settings' course.pk %}">課程設定</a></p>
+{% endif %}
+
+<nav>
+  <ul>
+    <li><a href="{% url 'courses:member_list' course.pk %}">成員名單</a></li>
+    <li><a href="/courses/{{ course.pk }}/board/">留言板</a></li>
+    <li><a href="/courses/{{ course.pk }}/assignments/">作業</a></li>
+  </ul>
+</nav>
+
+<section>
+  <h2>公告</h2>
+  {% if announcements %}
+    <ul>
+      {% for announcement in announcements %}
+        <li>
+          <h3>{{ announcement.title }}</h3>
+          <p>{{ announcement.body|linebreaksbr }}</p>
+          <small>{{ announcement.created_at }}</small>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>目前沒有公告。</p>
+  {% endif %}
+</section>
+
+<p><a href="{% url 'courses:course_list' %}">返回課程列表</a></p>
+{% endblock %}
