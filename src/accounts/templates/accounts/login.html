@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}登入 - Mini Moodle{% endblock %}
+
+{% block content %}
+<h1>登入</h1>
+
+{# 登入失敗只有這一個訊息，不標示個別欄位（EIR-2.2） #}
+{% for error in form.non_field_errors %}
+  <p class="error-message">{{ error }}</p>
+{% endfor %}
+
+<form method="post" action="{% url 'accounts:login' %}">
+  {% csrf_token %}
+  {% for field in form %}
+    <div>
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.widget_type == "password" %}
+        <button type="button" data-toggle-password="{{ field.id_for_label }}">顯示</button>
+      {% endif %}
+    </div>
+  {% endfor %}
+  <button type="submit">登入</button>
+</form>
+
+<p><a href="{% url 'accounts:register' %}">還沒有帳號，前往註冊</a></p>
+<script src="{% static 'password_toggle.js' %}"></script>
+{% endblock %}
