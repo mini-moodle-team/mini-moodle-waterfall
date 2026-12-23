@@ -6,6 +6,7 @@
 c1_announcement、c2_announcement）。
 """
 from datetime import datetime
+from html.parser import HTMLParser
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -61,18 +62,90 @@ def _assert_unchanged(announcement):
     assert announcement.body == ORIGINAL_BODY
 
 
+class _FormInspectParser(HTMLParser):
+    """解析 HTML 中的表單、送出按鈕與欄位初始值。"""
+
+    def __init__(self):
+        super().__init__()
+        self.forms = []
+        self.submit_labels = []
+        self.input_values = {}
+        self.textarea_values = {}
+        self._in_submit_button = False
+        self._button_text = []
+        self._textarea_name = None
+        self._textarea_text = []
+
+    def handle_starttag(self, tag, attrs):
+        attr_map = dict(attrs)
+        if tag == "form":
+            self.forms.append(attr_map)
+        elif tag == "button":
+            btn_type = (attr_map.get("type") or "submit").lower()
+            if btn_type == "submit":
+                self._in_submit_button = True
+                self._button_text = []
+        elif tag == "input":
+            input_type = (attr_map.get("type") or "text").lower()
+            if input_type == "submit" and "value" in attr_map:
+                self.submit_labels.append(attr_map["value"].strip())
+            if "name" in attr_map:
+                self.input_values[attr_map["name"]] = attr_map.get("value", "")
+        elif tag == "textarea" and "name" in attr_map:
+            self._textarea_name = attr_map["name"]
+            self._textarea_text = []
+
+    def handle_data(self, data):
+        if self._in_submit_button:
+            self._button_text.append(data)
+        if self._textarea_name is not None:
+            self._textarea_text.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "button" and self._in_submit_button:
+            self.submit_labels.append("".join(self._button_text).strip())
+            self._in_submit_button = False
+        elif tag == "textarea" and self._textarea_name is not None:
+            self.textarea_values[self._textarea_name] = (
+                "".join(self._textarea_text).strip()
+            )
+            self._textarea_name = None
+
+
+def _parse_html(html):
+    parser = _FormInspectParser()
+    parser.feed(html)
+    return parser
+
+
+def _assert_submit_button(html, label):
+    """確認頁面有指定文字的送出按鈕（不是頁面其他地方的文字）。"""
+    parser = _parse_html(html)
+    assert label in parser.submit_labels
+
+
+def _assert_delete_form_has_confirm(html, delete_url):
+    """確認指向 delete_url 的刪除表單有非空的 data-confirm 說明文字（EIR-12.1）。"""
+    parser = _parse_html(html)
+    matching_forms = [
+        f for f in parser.forms if f.get("action") == delete_url
+    ]
+    assert matching_forms
+    assert any((f.get("data-confirm") or "").strip() for f in matching_forms)
+
+
 def test_ann01_teacher_posts_announcement(client, t1, c1):
     """TC-ANN-01：教師發布公告（FR-6.1、EIR-7.2）。"""
     client.force_login(t1)
     create_url = _create_url(c1)
 
-    # 開啟發布公告表單：有標題、內容欄位與「發布」按鈕（EIR-7.2）
+    # 開啟發布公告表單：有標題、內容欄位與「發布」送出按鈕（EIR-7.2）
     get_res = client.get(create_url)
     assert get_res.status_code == 200
     form_html = _content(get_res)
     assert 'name="title"' in form_html
     assert 'name="body"' in form_html
-    assert "發布" in form_html
+    _assert_submit_button(form_html, "發布")
 
     # 送出標題與內容：建立一則屬於 C1 的公告並導回課程頁
     post_res = client.post(create_url, {"title": TITLE, "body": BODY})
@@ -86,14 +159,26 @@ def test_ann01_teacher_posts_announcement(client, t1, c1):
 
 def test_ann02_teacher_edits_and_deletes(client, t1, c1, c1_announcement):
     """TC-ANN-02：教師編輯與刪除公告（FR-6.2、EIR-7.2、EIR-12.1）。"""
+    other_announcement = Announcement.objects.create(
+        course=c1, title="另一則公告", body="保留的內容")
+
     client.force_login(t1)
     edit_url = _edit_url(c1, c1_announcement)
     delete_url = _delete_url(c1, c1_announcement)
 
-    # 開啟編輯表單：有「儲存」按鈕（EIR-7.2）
+    # 教師的課程頁中，刪除公告的表單有非空的 data-confirm 說明文字（EIR-12.1）
+    course_res = client.get(_course_page(c1))
+    assert course_res.status_code == 200
+    _assert_delete_form_has_confirm(_content(course_res), delete_url)
+
+    # 開啟編輯表單：有「儲存」送出按鈕，且表單帶有原公告的標題與內容（EIR-7.2、SDS 4.3.3）
     get_res = client.get(edit_url)
     assert get_res.status_code == 200
-    assert "儲存" in _content(get_res)
+    edit_html = _content(get_res)
+    _assert_submit_button(edit_html, "儲存")
+    parsed_edit = _parse_html(edit_html)
+    assert parsed_edit.input_values.get("title") == ORIGINAL_TITLE
+    assert parsed_edit.textarea_values.get("body") == ORIGINAL_BODY
 
     # 儲存新內容：內容已更新並導回課程頁
     post_res = client.post(
@@ -107,10 +192,11 @@ def test_ann02_teacher_edits_and_deletes(client, t1, c1, c1_announcement):
     client.get(delete_url)
     assert Announcement.objects.filter(pk=c1_announcement.pk).exists()
 
-    # 以 POST 刪除：公告不存在並導回課程頁
+    # 以 POST 刪除：目標公告不存在、另一則公告仍存在，並導回課程頁
     del_res = client.post(delete_url)
     _assert_redirects_to(del_res, _course_page(c1))
     assert not Announcement.objects.filter(pk=c1_announcement.pk).exists()
+    assert Announcement.objects.filter(pk=other_announcement.pk).exists()
 
 
 def test_ann03_announcements_newest_first(client, s1, c1, c2):
