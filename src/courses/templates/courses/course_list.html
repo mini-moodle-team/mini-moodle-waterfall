@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}課程列表 - Mini Moodle{% endblock %}
+
+{% block content %}
+<h1>課程列表</h1>
+
+{% if is_teacher %}
+  <p><a href="{% url 'courses:create_course' %}">建立課程</a></p>
+{% else %}
+  <p><a href="{% url 'courses:manage_courses' %}">管理課程</a></p>
+{% endif %}
+
+{% if courses %}
+  <ul>
+    {% for course in courses %}
+      <li>
+        <a href="{% url 'courses:course_page' course.pk %}">{{ course.name }}</a>
+        （課碼：{{ course.course_code }}）
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p>目前沒有任何課程。</p>
+{% endif %}
+{% endblock %}
