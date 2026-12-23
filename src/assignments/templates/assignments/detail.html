@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}{{ assignment.title }} - {{ course.name }} - Mini Moodle{% endblock %}
+
+{% block content %}
+<h1>{{ assignment.title }}</h1>
+
+{% if assignment.description %}
+  <p>{{ assignment.description|linebreaksbr }}</p>
+{% endif %}
+
+<p>截止時間：{{ assignment.due_at }}</p>
+<p>滿分：{{ assignment.max_score }}</p>
+
+{% if assignment.attachment_stored_name %}
+  <p>
+    <a href="{% url 'assignments:download_attachment' course.pk assignment.pk %}">下載附件（{{ assignment.attachment_original_name }}）</a>
+  </p>
+{% endif %}
+
+{% if is_course_teacher %}
+  <section>
+    <h2>教師管理</h2>
+    <p><a href="{% url 'assignments:edit_assignment' course.pk assignment.pk %}">編輯作業</a></p>
+    <p><a href="{% url 'assignments:status_table' course.pk assignment.pk %}">繳交狀況總表</a></p>
+
+    {% if assignment.grades_published %}
+      <p>成績已發布</p>
+    {% endif %}
+    <form method="post" action="{% url 'assignments:publish_grades' course.pk assignment.pk %}"
+          data-confirm="確定要發布成績嗎？發布後學生將可看到自己的分數與評語。">
+      {% csrf_token %}
+      <button type="submit">發布成績</button>
+    </form>
+
+    <form method="post" action="{% url 'assignments:delete_assignment' course.pk assignment.pk %}"
+          data-confirm="確定要刪除這份作業嗎？此作業的所有繳交檔案、分數與評語將一併刪除，無法復原。">
+      {% csrf_token %}
+      <button type="submit">刪除作業</button>
+    </form>
+  </section>
+{% else %}
+  <section>
+    <h2>繳交作業</h2>
+    {% if student_submission %}
+      <p>
+        已繳交檔案：{{ student_submission.original_name }}
+        （繳交時間：{{ student_submission.submitted_at }}）
+        {% if student_submission.is_late %}
+          <span>遲交</span>
+        {% endif %}
+      </p>
+    {% else %}
+      <p>尚未繳交</p>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data"
+          action="{% url 'assignments:submit' course.pk assignment.pk %}"{% if student_submission %}
+          data-confirm="確定要重新繳交嗎？新上傳的檔案將覆蓋已繳交的檔案。"{% endif %}>
+      {% csrf_token %}
+      {% for field in form %}
+        <div>
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}
+            <small>{{ field.help_text }}</small>
+          {% endif %}
+          {% for error in field.errors %}
+            <span class="error-message">{{ error }}</span>
+          {% endfor %}
+        </div>
+      {% endfor %}
+      <button type="submit">{% if student_submission %}重新繳交{% else %}繳交{% endif %}</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>成績與評語</h2>
+    {% if not assignment.grades_published %}
+      <p>成績尚未發布</p>
+    {% elif grades_visible %}
+      {% if published_score is not None %}
+        <p>分數：{{ published_score }} / {{ assignment.max_score }}</p>
+      {% else %}
+        <p>尚未評分</p>
+      {% endif %}
+      {% if published_comment %}
+        <p>評語：{{ published_comment|linebreaksbr }}</p>
+      {% endif %}
+    {% else %}
+      <p>尚未繳交</p>
+    {% endif %}
+  </section>
+{% endif %}
+
+<p><a href="{% url 'assignments:assignment_list' course.pk %}">返回作業列表</a></p>
+{% endblock %}

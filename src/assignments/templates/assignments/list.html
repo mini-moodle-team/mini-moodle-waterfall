@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}作業列表 - {{ course.name }} - Mini Moodle{% endblock %}
+
+{% block content %}
+<h1>{{ course.name }} - 作業列表</h1>
+
+{% if is_course_teacher %}
+  <p><a href="{% url 'assignments:create_assignment' course.pk %}">建立作業</a></p>
+{% endif %}
+
+{% if assignments %}
+  <ul>
+    {% for assignment in assignments %}
+      <li>
+        <a href="{% url 'assignments:assignment_detail' course.pk assignment.pk %}">{{ assignment.title }}</a>
+        <span>（截止時間：{{ assignment.due_at }}）</span>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p>目前沒有作業。</p>
+{% endif %}
+
+<p><a href="{% url 'courses:course_page' course.pk %}">返回課程頁</a></p>
+{% endblock %}

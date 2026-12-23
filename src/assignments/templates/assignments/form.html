@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}編輯作業{% else %}建立作業{% endif %} - {{ course.name }} - Mini Moodle{% endblock %}
+
+{% block content %}
+<h1>{% if is_edit %}編輯作業{% else %}建立作業{% endif %}</h1>
+
+{% if is_edit and assignment.attachment_original_name %}
+  <p>目前附件：{{ assignment.attachment_original_name }}（未上傳新檔案時將保留原附件）</p>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data"
+      action="{% if is_edit %}{% url 'assignments:edit_assignment' course.pk assignment.pk %}{% else %}{% url 'assignments:create_assignment' course.pk %}{% endif %}">
+  {% csrf_token %}
+  {% for field in form %}
+    <div>
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}
+        <small>{{ field.help_text }}</small>
+      {% endif %}
+      {% for error in field.errors %}
+        <span class="error-message">{{ error }}</span>
+      {% endfor %}
+    </div>
+  {% endfor %}
+  <button type="submit">{% if is_edit %}儲存{% else %}建立作業{% endif %}</button>
+</form>
+
+{% if is_edit %}
+  <p><a href="{% url 'assignments:assignment_detail' course.pk assignment.pk %}">返回作業頁</a></p>
+{% else %}
+  <p><a href="{% url 'assignments:assignment_list' course.pk %}">返回作業列表</a></p>
+{% endif %}
+{% endblock %}
