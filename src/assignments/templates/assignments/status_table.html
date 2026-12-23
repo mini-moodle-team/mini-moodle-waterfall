@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}繳交狀況總表 - {{ assignment.title }} - Mini Moodle{% endblock %}
+
+{% block content %}
+<h1>{{ assignment.title }} - 繳交狀況總表</h1>
+<p>滿分：{{ assignment.max_score }}</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>學生</th>
+      <th>繳交狀態</th>
+      <th>時間標記</th>
+      <th>分數</th>
+      <th>繳交檔案</th>
+      <th>批改</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+      <tr>
+        <td>{{ row.student.name }}（{{ row.student.account }}）</td>
+        <td>{% if row.submission %}已繳交{% else %}未繳交{% endif %}</td>
+        <td>{% if row.submission and row.submission.is_late %}遲交{% endif %}</td>
+        <td>{% if row.submission and row.submission.score is not None %}{{ row.submission.score }}{% else %}未評分{% endif %}</td>
+        <td>
+          {% if row.submission %}
+            <a href="{% url 'assignments:download_submission' course.pk assignment.pk row.submission.pk %}">下載（{{ row.submission.original_name }}）</a>
+          {% endif %}
+        </td>
+        <td>
+          {% if row.submission %}
+            <form method="post" action="{% url 'assignments:grade' course.pk assignment.pk row.submission.pk %}">
+              {% csrf_token %}
+              <div>
+                <label for="{{ row.form.score.id_for_label }}">{{ row.form.score.label }}</label>
+                {{ row.form.score }}
+                {% for error in row.form.score.errors %}
+                  <span class="error-message">{{ error }}</span>
+                {% endfor %}
+              </div>
+              <div>
+                <label for="{{ row.form.comment.id_for_label }}">{{ row.form.comment.label }}</label>
+                {{ row.form.comment }}
+                {% for error in row.form.comment.errors %}
+                  <span class="error-message">{{ error }}</span>
+                {% endfor %}
+              </div>
+              <button type="submit">儲存</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<p><a href="{% url 'assignments:assignment_detail' course.pk assignment.pk %}">返回作業頁</a></p>
+{% endblock %}

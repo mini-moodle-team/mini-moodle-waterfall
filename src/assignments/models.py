@@ -5,6 +5,7 @@ attachment_stored_name?, grades_published)、Submission(assignment → Assignmen
 original_name, stored_name, submitted_at, score nullable, comment)（docs/module-list.md、uml/puml/class.puml）。
 """
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
@@ -45,3 +46,21 @@ class Submission(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["assignment", "student"], name="unique_submission"),
         ]
+
+    @property
+    def is_late(self):
+        """是否遲交：繳交時間晚於目前截止時間，剛好等於不算遲交（FR-8.5、DD-2）。"""
+        return self.submitted_at > self.assignment.due_at
+
+    def record_grade(self, score, comment=""):
+        """記錄分數與評語；分數不在 0 到滿分之間時拋出 ValidationError 且不修改原值（FR-8.8、FR-8.9、SDS 4.5.2）。"""
+        if score is None or not (0 <= score <= self.assignment.max_score):
+            raise ValidationError(f"分數須介於 0 到 {self.assignment.max_score} 之間")
+        self.score = score
+        self.comment = comment or ""
+
+    def published_grade(self):
+        """成績已發布時回傳 (score, comment)，未發布時回傳 None（FR-8.10、architecture.md 第 4 章）。"""
+        if not self.assignment.grades_published:
+            return None
+        return (self.score, self.comment)
