@@ -102,9 +102,17 @@ def test_acc11_login_redirects_to_course_list(client, s1):
 
 def test_acc12_account_page_and_logout(client, s1):
     """TC-ACC-12：帳號資訊頁與登出（FR-2.4、EIR-2.3、EIR-15.2）。"""
+    # fixture 的帳號與姓名都是 S1：改用較獨特且不同的值，避免碰巧出現在 CSRF token 中，
+    # 或頁面只顯示姓名時誤判為通過
+    s1.account = "s7654321"
+    s1.name = "測試學生"
+    s1.save()
+
     client.force_login(s1)
     response = client.get(ACCOUNT_URL)
     assert response.status_code == 200
+    # 顯示本人的帳號資訊（SDS 4.1.2、EIR-2.3）
+    assert s1.account in _html(response)
 
     # 登出按鈕在以 POST 送到 /logout/ 的表單中（SDS 4.1.3）
     logout_forms = [
@@ -114,6 +122,10 @@ def test_acc12_account_page_and_logout(client, s1):
     ]
     assert len(logout_forms) == 1
     assert any("登出" in text for _, text in _buttons(logout_forms[0]))
+
+    # 登出只接受 POST（SDS 4.1.3）；文件未規定 GET 的回應，只檢查仍為登入狀態
+    client.get(LOGOUT_URL)
+    _assert_logged_in_as(client, s1)
 
     client.post(LOGOUT_URL)
     _assert_redirects_to_path(client.get(COURSE_LIST), LOGIN_URL)

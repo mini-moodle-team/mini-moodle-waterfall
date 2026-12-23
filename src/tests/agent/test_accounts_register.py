@@ -151,5 +151,8 @@ def test_acc08_register_success_redirects_to_login(client, db):
     user = User.objects.get()
     assert (user.account, user.name, user.role) == (
         "s1234567", "測試學生", Role.STUDENT)
+    # 密碼只儲存雜湊，不儲存明文（SDS 4.1.2、DD-6）
+    assert user.check_password("abcd1234") is True
+    assert user.password != "abcd1234"
     assert response.status_code in (301, 302, 303, 307, 308)
     assert urlsplit(response["Location"]).path == LOGIN_PATH
