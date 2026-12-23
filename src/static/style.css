@@ -1,0 +1,4 @@
+/* 驗證失敗的欄位以紅色邊框標示（EIR-1.3、EIR-4.2）；class 由各表單的 forms.py 加上 */
+.field-error {
+  border: 2px solid red;
+}

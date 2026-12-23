@@ -1,10 +1,14 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8">
   <title>{% block title %}Mini Moodle{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'style.css' %}">
 </head>
 <body>
+  {% if user.is_authenticated %}
+    <p><a href="{% url 'accounts:account' %}">帳號資訊</a></p>
+  {% endif %}
   {% block content %}{% endblock %}
   {% include "confirm_dialog.html" %}
 </body>

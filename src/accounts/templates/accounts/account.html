@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}帳號資訊 - Mini Moodle{% endblock %}
+
+{% block content %}
+<h1>帳號資訊</h1>
+
+{# 只顯示文字，不提供更改身分的控制項（FR-1.3、EIR-1.4） #}
+<p>帳號：{{ user.account }}</p>
+<p>姓名：{{ user.name }}</p>
+<p>身分：{{ user.get_role_display }}</p>
+
+<form method="post" action="{% url 'accounts:logout' %}">
+  {% csrf_token %}
+  <button type="submit">登出</button>
+</form>
+
+<p><a href="{% url 'courses:course_list' %}">返回課程列表</a></p>
+{% endblock %}
