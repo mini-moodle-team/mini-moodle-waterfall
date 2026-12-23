@@ -42,7 +42,7 @@ class AssignmentForm(forms.ModelForm):
         required=False,
         label="附件",
         help_text="只接受單一 PDF 檔案，上限 10 MB",
-        widget=forms.ClearableFileInput(attrs={"accept": ".pdf"}),
+        widget=forms.FileInput(attrs={"accept": ".pdf"}),
     )
 
     class Meta:
@@ -93,7 +93,7 @@ class SubmissionForm(forms.Form):
     file = forms.FileField(
         label="作業檔案",
         help_text="只接受單一 PDF 檔案，上限 10 MB",
-        widget=forms.ClearableFileInput(attrs={"accept": ".pdf"}),
+        widget=forms.FileInput(attrs={"accept": ".pdf"}),
     )
 
     def clean_file(self):
