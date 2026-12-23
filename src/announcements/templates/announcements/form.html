@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_edit %}編輯公告{% else %}發布公告{% endif %} - {{ course.name }} - Mini Moodle{% endblock %}
+
+{% block content %}
+<h1>{% if is_edit %}編輯公告{% else %}發布公告{% endif %}</h1>
+
+{# 發布公告提供「發布」按鈕，編輯公告提供「儲存」按鈕（EIR-7.2） #}
+<form method="post" action="{% if is_edit %}{% url 'announcements:edit_announcement' course.pk announcement.pk %}{% else %}{% url 'announcements:create_announcement' course.pk %}{% endif %}">
+  {% csrf_token %}
+  {% for field in form %}
+    <div>
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% for error in field.errors %}
+        <span class="error-message">{{ error }}</span>
+      {% endfor %}
+    </div>
+  {% endfor %}
+  <button type="submit">{% if is_edit %}儲存{% else %}發布{% endif %}</button>
+</form>
+
+<p><a href="{% url 'courses:course_page' course.pk %}">返回課程頁</a></p>
+{% endblock %}
