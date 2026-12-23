@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}編輯留言{% endblock %}
+
+{% block content %}
+<h1>編輯留言</h1>
+
+{# 編輯自己的留言時提供「儲存」按鈕（EIR-8.4） #}
+<form method="post" action="{% url 'board:edit_message' course.pk message.pk %}">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">儲存</button>
+</form>
+{% endblock %}
