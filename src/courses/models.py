@@ -22,6 +22,16 @@ class Course(models.Model):
     # 建立課程的教師（FR-3.6）；系統無刪除帳號功能，PROTECT 防止誤刪資料
     teacher = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
 
+    # 「課程成員」的定義集中在這裡，common/permissions.py 使用這些方法，
+    # 不各自查詢 Enrollment（SDS 4.2.1）
+    def is_taught_by(self, user):
+        """是否為該課程的教師；每門課程只有一位教師，即建立者（FR-3.6）。"""
+        return self.teacher_id == user.pk
+
+    def has_member(self, user):
+        """是否為課程成員：該課程的教師，或已加入的學生（SDS 4.6.3）。"""
+        return self.is_taught_by(user) or self.enrollment_set.filter(student=user).exists()
+
 
 # 退出課程只刪除這一筆（FR-4.6、FR-4.8）
 class Enrollment(models.Model):
