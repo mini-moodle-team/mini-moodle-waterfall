@@ -148,15 +148,20 @@ def _make_submission(assignment, student, tmp_path, *, stored_name, score=None, 
 
 
 class _FormInspectParser(HTMLParser):
-    """解析 HTML 中的表單、送出按鈕與欄位初始值。"""
+    """解析 HTML 中的表單、送出按鈕、欄位初始值與可見文字。"""
 
     def __init__(self):
         super().__init__()
         self.forms = []
         self.submit_labels = []
         self.input_values = {}
+        self._visible_chunks = []
         self._in_submit_button = False
         self._button_text = []
+
+    @property
+    def visible_text(self):
+        return " ".join("".join(self._visible_chunks).split())
 
     def handle_starttag(self, tag, attrs):
         attr_map = dict(attrs)
@@ -175,6 +180,7 @@ class _FormInspectParser(HTMLParser):
                 self.input_values[attr_map["name"]] = attr_map.get("value", "")
 
     def handle_data(self, data):
+        self._visible_chunks.append(data)
         if self._in_submit_button:
             self._button_text.append(data)
 
@@ -201,15 +207,22 @@ def test_asg01_teacher_creates_assignment(client, t1, c1, settings, tmp_path):
     client.force_login(t1)
     create_url = _create_url(c1)
 
-    # 表單有標題、說明、截止時間、滿分、附件欄位與「建立作業」按鈕（EIR-9.3）
+    # 表單有標題、說明、截止時間、滿分、附件欄位與「建立作業」按鈕（EIR-9.3），
+    # 且為 POST + multipart/form-data 才能上傳檔案
     get_res = client.get(create_url)
     assert get_res.status_code == 200
     form_html = _content(get_res)
     for field in ("title", "description", "due_at", "max_score", "attachment"):
         assert f'name="{field}"' in form_html
+    parsed_form = _parse_html(form_html)
+    assert any(
+        (f.get("method") or "").lower() == "post"
+        and (f.get("enctype") or "").lower() == "multipart/form-data"
+        for f in parsed_form.forms
+    )
     _assert_submit_button(form_html, "建立作業")
 
-    # 送出合法資料與 PDF 附件：建立屬於 C1 的作業並儲存附件
+    # 送出合法資料與 PDF 附件：建立屬於 C1 的作業並儲存附件與截止時間（台灣時間）
     pdf = SimpleUploadedFile("hw1.pdf", ATTACHMENT_BYTES, content_type="application/pdf")
     post_res = client.post(
         create_url,
@@ -228,6 +241,7 @@ def test_asg01_teacher_creates_assignment(client, t1, c1, settings, tmp_path):
     created = assignments[0]
     assert created.title == "作業一"
     assert created.description == "請繳交 PDF"
+    assert created.due_at == DUE_AT
     assert created.max_score == 100
     assert created.attachment_original_name == "hw1.pdf"
     assert created.attachment_stored_name
@@ -372,12 +386,13 @@ def test_asg05_member_views_and_downloads(client, s1, c1, c2, settings, tmp_path
     assert _shown_time(a1.due_at) in list_html
     assert other_course_a.title not in list_html
 
-    # 作業內容頁顯示說明、滿分與下載附件按鈕
+    # 作業內容頁顯示說明、滿分與下載附件按鈕（滿分在可見文字中比對，避免誤中 CSRF token）
     detail_res = client.get(_detail_url(c1, a1))
     assert detail_res.status_code == 200
     detail_html = _content(detail_res)
-    assert a1.description in detail_html
-    assert str(a1.max_score) in detail_html
+    detail_text = _parse_html(detail_html).visible_text
+    assert a1.description in detail_text
+    assert str(a1.max_score) in detail_text
     assert _download_attachment_url(c1, a1) in detail_html
 
     # 下載附件：逐位元組與上傳內容相同，並以原始檔名下載
@@ -408,7 +423,7 @@ def test_asg16_delete_removes_submissions(client, t1, s1, s3, c1, settings, tmp_
     assert not (tmp_path / sub_s3.stored_name).exists()
 
 
-def test_asg17_assignment_permissions(client, t1, s1, c1, c2, settings, tmp_path):
+def test_asg17_assignment_permissions(client, t1, s1, s2, c1, c2, settings, tmp_path):
     """TC-ASG-17：作業相關操作的權限（EIR-9.3、NFR-SEC-02）。"""
     settings.MEDIA_ROOT = tmp_path
     a1 = _make_a1(c1, tmp_path)
@@ -480,9 +495,20 @@ def test_asg17_assignment_permissions(client, t1, s1, c1, c2, settings, tmp_path
     sub_s1.refresh_from_db()
     assert sub_s1.score == 70
 
-    # T1 以 C1 網址、C2 作業編號開啟作業頁：導回 C1 課程頁
+    # T1（課程教師）不能繳交作業：導回 / 且不建立繳交（FR-8.4）
     client.force_login(t1)
+    teacher_pdf = SimpleUploadedFile(
+        "hw1.pdf", SUBMISSION_BYTES, content_type="application/pdf"
+    )
+    _assert_redirects_to(client.post(_submit_url(c1, a1), {"file": teacher_pdf}), "/")
+    assert not Submission.objects.filter(assignment=a1, student=t1).exists()
+
+    # T1 以 C1 網址、C2 作業編號開啟作業頁：導回 C1 課程頁
     _assert_redirects_to(client.get(_detail_url(c1, a2)), _course_page(c1))
+
+    # 非課程成員 S2 下載附件：導回 /（NFR-SEC-02）
+    client.force_login(s2)
+    _assert_redirects_to(client.get(_download_attachment_url(c1, a1)), "/")
 
     # S1 以 C1 網址、C2 作業編號繳交：導回 C1 課程頁且不建立繳交
     client.force_login(s1)

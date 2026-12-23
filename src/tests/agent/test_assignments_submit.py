@@ -93,10 +93,11 @@ def _make_assignment(course, *, due_at=DUE_AT):
 
 
 class _SubmitFormParser(HTMLParser):
-    """解析繳交表單的檔案上傳控制項與送出按鈕。"""
+    """解析繳交表單的屬性、檔案上傳控制項與送出按鈕。"""
 
     def __init__(self):
         super().__init__()
+        self.forms = []
         self.file_inputs = []
         self.submit_labels = []
         self._in_submit_button = False
@@ -104,7 +105,9 @@ class _SubmitFormParser(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attr_map = dict(attrs)
-        if tag == "input":
+        if tag == "form":
+            self.forms.append(attr_map)
+        elif tag == "input":
             input_type = (attr_map.get("type") or "text").lower()
             if input_type == "file":
                 self.file_inputs.append(attr_map)
@@ -126,6 +129,14 @@ class _SubmitFormParser(HTMLParser):
             self._in_submit_button = False
 
 
+def _assert_field_error_displayed(response, field_name):
+    """確認指定欄位有表單錯誤，且錯誤原因文字顯示在頁面上（EIR-9.4）。"""
+    errors = response.context["form"].errors.get(field_name)
+    assert errors
+    html = _content(response)
+    assert any(str(err) in html for err in errors)
+
+
 def test_asg06_student_submits_pdf(client, s1, c1, settings, tmp_path):
     """TC-ASG-06：學生上傳檔案繳交作業（FR-8.4、EIR-10.1、EIR-15.3）。"""
     settings.MEDIA_ROOT = tmp_path
@@ -133,18 +144,25 @@ def test_asg06_student_submits_pdf(client, s1, c1, settings, tmp_path):
 
     client.force_login(s1)
 
-    # 學生的作業頁有檔案上傳控制項與繳交按鈕（EIR-10.1）
+    # 學生的作業頁有檔案上傳控制項、繳交按鈕，且表單為 POST + multipart/form-data（EIR-10.1）
+    submit_url = _submit_url(c1, a1)
     detail_res = client.get(_detail_url(c1, a1))
     assert detail_res.status_code == 200
     detail_html = _content(detail_res)
     parser = _SubmitFormParser()
     parser.feed(detail_html)
+    assert any(
+        f.get("action") == submit_url
+        and (f.get("method") or "").lower() == "post"
+        and (f.get("enctype") or "").lower() == "multipart/form-data"
+        for f in parser.forms
+    )
     assert any(inp.get("name") == "file" for inp in parser.file_inputs)
     assert any("繳交" in label for label in parser.submit_labels)
 
     # 上傳合法 PDF 繳交
     pdf = SimpleUploadedFile("hw1.pdf", PDF_BYTES_V1, content_type="application/pdf")
-    post_res = client.post(_submit_url(c1, a1), {"file": pdf})
+    post_res = client.post(submit_url, {"file": pdf})
     _assert_redirects(post_res)
 
     submissions = list(Submission.objects.filter(assignment=a1, student=s1))
@@ -164,7 +182,7 @@ def test_asg07_late_submission(client, t1, s1, s3, c1, settings, tmp_path):
 
     # 另建學生 S4 加入 C1，以三位學生分別代表「晚於」「等於」「早於」截止時間
     s4 = User.objects.create_user(
-        account="S4", password="abcd1234", name="林早交", role=Role.STUDENT
+        account="student-early-4", password="abcd1234", name="林早交", role=Role.STUDENT
     )
     Enrollment.objects.create(student=s4, course=c1)
 
@@ -301,7 +319,7 @@ def test_asg14_upload_rejects_non_pdf_or_too_large(client, t1, s1, c1, settings,
     assert "PDF" in create_html
     assert "10 MB" in create_html
 
-    # T1 以非 PDF 建立作業：拒絕，不建立作業，附件欄旁有錯誤原因
+    # T1 以非 PDF 建立作業：拒絕，不建立作業，附件欄旁有錯誤原因並顯示於頁面
     count_before = Assignment.objects.filter(course=c1).count()
     res_docx = client.post(
         _create_url(c1),
@@ -314,10 +332,10 @@ def test_asg14_upload_rejects_non_pdf_or_too_large(client, t1, s1, c1, settings,
         },
     )
     assert res_docx.status_code == 200
-    assert "attachment" in res_docx.context["form"].errors
+    _assert_field_error_displayed(res_docx, "attachment")
     assert Assignment.objects.filter(course=c1).count() == count_before
 
-    # T1 以超過 10 MB 的 PDF 建立作業：拒絕，不建立作業，附件欄旁有錯誤原因
+    # T1 以超過 10 MB 的 PDF 建立作業：拒絕，不建立作業，附件欄旁有錯誤原因並顯示於頁面
     res_big = client.post(
         _create_url(c1),
         {
@@ -331,7 +349,7 @@ def test_asg14_upload_rejects_non_pdf_or_too_large(client, t1, s1, c1, settings,
         },
     )
     assert res_big.status_code == 200
-    assert "attachment" in res_big.context["form"].errors
+    _assert_field_error_displayed(res_big, "attachment")
     assert Assignment.objects.filter(course=c1).count() == count_before
 
     # S1 開啟作業頁：上傳控制項標示只接受單一 PDF、上限 10 MB（EIR-9.4）
@@ -340,16 +358,16 @@ def test_asg14_upload_rejects_non_pdf_or_too_large(client, t1, s1, c1, settings,
     assert "PDF" in detail_html
     assert "10 MB" in detail_html
 
-    # S1 以非 PDF 繳交：拒絕，不建立 Submission，檔案欄旁有錯誤原因
+    # S1 以非 PDF 繳交：拒絕，不建立 Submission，檔案欄旁有錯誤原因並顯示於頁面
     sub_docx = client.post(
         _submit_url(c1, a1),
         {"file": SimpleUploadedFile("hw1.docx", b"not a pdf")},
     )
     assert sub_docx.status_code == 200
-    assert "file" in sub_docx.context["form"].errors
+    _assert_field_error_displayed(sub_docx, "file")
     assert not Submission.objects.filter(assignment=a1, student=s1).exists()
 
-    # S1 以超過 10 MB 的 PDF 繳交：拒絕，不建立 Submission，檔案欄旁有錯誤原因
+    # S1 以超過 10 MB 的 PDF 繳交：拒絕，不建立 Submission，檔案欄旁有錯誤原因並顯示於頁面
     sub_big = client.post(
         _submit_url(c1, a1),
         {
@@ -359,7 +377,7 @@ def test_asg14_upload_rejects_non_pdf_or_too_large(client, t1, s1, c1, settings,
         },
     )
     assert sub_big.status_code == 200
-    assert "file" in sub_big.context["form"].errors
+    _assert_field_error_displayed(sub_big, "file")
     assert not Submission.objects.filter(assignment=a1, student=s1).exists()
 
     # 已有繳交時上傳不合法檔案：不修改既有 Submission
@@ -376,7 +394,7 @@ def test_asg14_upload_rejects_non_pdf_or_too_large(client, t1, s1, c1, settings,
         {"file": SimpleUploadedFile("hw1.docx", b"not a pdf")},
     )
     assert res_invalid_resubmit.status_code == 200
-    assert "file" in res_invalid_resubmit.context["form"].errors
+    _assert_field_error_displayed(res_invalid_resubmit, "file")
     existing.refresh_from_db()
     assert existing.original_name == "hw1.pdf"
     assert existing.stored_name == existing_stored

@@ -36,6 +36,17 @@ def _status_table_url(course, assignment):
     )
 
 
+def _download_submission_url(course, assignment, submission):
+    return reverse(
+        "assignments:download_submission",
+        kwargs={
+            "course_id": course.pk,
+            "assignment_id": assignment.pk,
+            "submission_id": submission.pk,
+        },
+    )
+
+
 def _grade_url(course, assignment, submission):
     return reverse(
         "assignments:grade",
@@ -67,10 +78,10 @@ def _assert_redirects_to(response, url):
     assert response["Location"] == url
 
 
-def _make_assignment(course, *, max_score=100, grades_published=False):
+def _make_assignment(course, *, title="作業一", max_score=100, grades_published=False):
     return Assignment.objects.create(
         course=course,
-        title="作業一",
+        title=title,
         description="作業說明",
         due_at=DUE_AT,
         max_score=max_score,
@@ -91,19 +102,27 @@ def _make_submission(assignment, student, *, score=None, comment=""):
 
 
 class _FormInspectParser(HTMLParser):
-    """解析 HTML 中的表單與送出按鈕。"""
+    """解析 HTML 中的表單、送出按鈕與表格列（排除隱藏欄位，避免比對到 CSRF token）。"""
 
     def __init__(self):
         super().__init__()
         self.forms = []
         self.submit_labels = []
+        self.rows = []
         self._in_submit_button = False
         self._button_text = []
+        self._current_row = None
 
     def handle_starttag(self, tag, attrs):
         attr_map = dict(attrs)
         if tag == "form":
             self.forms.append(attr_map)
+        elif tag == "tr":
+            self._current_row = {"text": [], "links": [], "input_values": {}}
+        elif tag == "a" and self._current_row is not None:
+            href = attr_map.get("href")
+            if href:
+                self._current_row["links"].append(href)
         elif tag == "button":
             btn_type = (attr_map.get("type") or "submit").lower()
             if btn_type == "submit":
@@ -113,15 +132,34 @@ class _FormInspectParser(HTMLParser):
             input_type = (attr_map.get("type") or "text").lower()
             if input_type == "submit" and "value" in attr_map:
                 self.submit_labels.append(attr_map["value"].strip())
+            if (
+                self._current_row is not None
+                and input_type != "hidden"
+                and "name" in attr_map
+            ):
+                self._current_row["input_values"][attr_map["name"]] = attr_map.get(
+                    "value", ""
+                )
 
     def handle_data(self, data):
         if self._in_submit_button:
             self._button_text.append(data)
+        if self._current_row is not None:
+            self._current_row["text"].append(data)
 
     def handle_endtag(self, tag):
         if tag == "button" and self._in_submit_button:
             self.submit_labels.append("".join(self._button_text).strip())
             self._in_submit_button = False
+        elif tag == "tr" and self._current_row is not None:
+            self.rows.append(
+                {
+                    "text": " ".join("".join(self._current_row["text"]).split()),
+                    "links": self._current_row["links"],
+                    "input_values": self._current_row["input_values"],
+                }
+            )
+            self._current_row = None
 
 
 def _parse_html(html):
@@ -130,11 +168,20 @@ def _parse_html(html):
     return parser
 
 
-def test_asg10_teacher_grades(client, t1, s1, c1):
+def _assert_score_error_displayed(response):
+    """確認 score 欄位有表單錯誤，且錯誤原因文字顯示在頁面上（EIR-11.3）。"""
+    errors = response.context["form"].errors.get("score")
+    assert errors
+    html = _content(response)
+    assert any(str(err) in html for err in errors)
+
+
+def test_asg10_teacher_grades(client, t1, s1, s3, c1):
     """TC-ASG-10：教師給分數與評語（FR-8.8、EIR-11.2）。"""
     a1 = _make_assignment(c1)
-    sub = _make_submission(a1, s1)
-    grade_url = _grade_url(c1, a1, sub)
+    sub_s1 = _make_submission(a1, s1)
+    sub_s3 = _make_submission(a1, s3, score=60, comment="保留原評語")
+    grade_url = _grade_url(c1, a1, sub_s1)
 
     client.force_login(t1)
 
@@ -146,12 +193,16 @@ def test_asg10_teacher_grades(client, t1, s1, c1):
     assert any(f.get("action") == grade_url for f in parsed.forms)
     assert "儲存" in parsed.submit_labels
 
-    # 送出分數 85 與評語「寫得很好」
+    # 送出分數 85 與評語「寫得很好」：目標繳交更新，同作業其他學生的分數與評語不變
     post_res = client.post(grade_url, {"score": 85, "comment": "寫得很好"})
     _assert_redirects(post_res)
-    sub.refresh_from_db()
-    assert sub.score == 85
-    assert sub.comment == "寫得很好"
+    sub_s1.refresh_from_db()
+    assert sub_s1.score == 85
+    assert sub_s1.comment == "寫得很好"
+
+    sub_s3.refresh_from_db()
+    assert sub_s3.score == 60
+    assert sub_s3.comment == "保留原評語"
 
 
 def test_asg11_score_out_of_range_rejected(client, t1, s1, c1):
@@ -168,11 +219,11 @@ def test_asg11_score_out_of_range_rejected(client, t1, s1, c1):
 
     client.force_login(t1)
 
-    # -1 與 101 皆拒絕儲存，分數欄旁有錯誤原因，資料庫分數不變
+    # -1 與 101 皆拒絕儲存，分數欄旁有錯誤原因並顯示於頁面，資料庫分數不變
     for bad_score in (-1, 101):
         res = client.post(grade_url, {"score": bad_score, "comment": "不合法"})
         assert res.status_code == 200
-        assert "score" in res.context["form"].errors
+        _assert_score_error_displayed(res)
         sub.refresh_from_db()
         assert sub.score == 50
 
@@ -183,13 +234,37 @@ def test_asg11_score_out_of_range_rejected(client, t1, s1, c1):
         sub.refresh_from_db()
         assert sub.score == valid_score
 
+    # 滿分不是 100 的作業（滿分 50）：超過該作業滿分的 51 應拒絕，50 應接受（FR-8.9）
+    a_50 = _make_assignment(c1, title="滿分五十的作業", max_score=50)
+    sub_50 = _make_submission(a_50, s1, score=30, comment="原評語")
+    grade_url_50 = _grade_url(c1, a_50, sub_50)
+
+    with pytest.raises(ValidationError):
+        sub_50.record_grade(51, "超過滿分")
+    assert sub_50.score == 30
+
+    reject_51 = client.post(grade_url_50, {"score": 51, "comment": "超過滿分"})
+    assert reject_51.status_code == 200
+    _assert_score_error_displayed(reject_51)
+    sub_50.refresh_from_db()
+    assert sub_50.score == 30
+
+    accept_50 = client.post(grade_url_50, {"score": 50, "comment": "滿分"})
+    _assert_redirects(accept_50)
+    sub_50.refresh_from_db()
+    assert sub_50.score == 50
+
 
 def test_asg12_grades_visible_after_publish(client, t1, s1, c1):
     """TC-ASG-12：發布成績後學生才看到分數與評語（FR-8.10、EIR-10.3、EIR-11.4、EIR-12.1）。"""
     a1 = _make_assignment(c1, max_score=100, grades_published=False)
-    _make_submission(a1, s1, score=85, comment="寫得很好")
+    other_a = _make_assignment(c1, title="另一份作業", max_score=100, grades_published=False)
+    sub = _make_submission(a1, s1, score=85, comment="寫得很好")
     detail_url = _detail_url(c1, a1)
     publish_url = _publish_url(c1, a1)
+
+    # 發布前：published_grade() 回傳 None（architecture.md 第 4 章）
+    assert sub.published_grade() is None
 
     # 發布前：S1 看到「成績尚未發布」、看不到分數與評語，且沒有「發布成績」按鈕
     client.force_login(s1)
@@ -219,10 +294,16 @@ def test_asg12_grades_visible_after_publish(client, t1, s1, c1):
     a1.refresh_from_db()
     assert a1.grades_published is False
 
-    # T1 以 POST 發布成績
+    # T1 以 POST 發布成績：目標作業已發布，同課程其他作業的發布狀態不變
     _assert_redirects(client.post(publish_url))
     a1.refresh_from_db()
+    other_a.refresh_from_db()
     assert a1.grades_published is True
+    assert other_a.grades_published is False
+
+    # 發布後：published_grade() 回傳分數與評語
+    refreshed_sub = Submission.objects.select_related("assignment").get(pk=sub.pk)
+    assert refreshed_sub.published_grade() == (85, "寫得很好")
 
     # 發布後：S1 看到「85 / 100」與評語，不再看到「成績尚未發布」
     client.force_login(s1)
@@ -233,19 +314,24 @@ def test_asg12_grades_visible_after_publish(client, t1, s1, c1):
 
 
 def test_asg13_status_table(client, t1, s1, s3, c1):
-    """TC-ASG-13：繳交狀況總表（FR-8.11、EIR-11.1、DD-3）。"""
-    # 設定明確區隔的姓名，避免短字串碰撞
+    """TC-ASG-13：繳交狀況總表（FR-8.11、EIR-11.1、EIR-11.2、DD-3）。"""
+    # 設定明確區隔的姓名與含連字號的帳號（避免短英數字串與 CSRF token 碰撞）
     s1.name = "陳大明"
     s1.save()
     s3.name = "林小華"
     s3.save()
     s4 = User.objects.create_user(
-        account="S4", password="abcd1234", name="張已退", role=Role.STUDENT
+        account="student-withdrawn-4", password="abcd1234", name="張已退", role=Role.STUDENT
     )
     Enrollment.objects.create(student=s4, course=c1)
+    s5 = User.objects.create_user(
+        account="student-ungraded-5", password="abcd1234", name="王未評", role=Role.STUDENT
+    )
+    Enrollment.objects.create(student=s5, course=c1)
 
     a1 = _make_assignment(c1, max_score=100)
-    _make_submission(a1, s1, score=85)
+    sub_s1 = _make_submission(a1, s1, score=85)
+    sub_s5 = _make_submission(a1, s5, score=None)
     _make_submission(a1, s4, score=92)
     # S4 退出課程（DD-3：總表不列出已退出的學生）
     Enrollment.objects.filter(student=s4, course=c1).delete()
@@ -254,20 +340,33 @@ def test_asg13_status_table(client, t1, s1, s3, c1):
     res = client.get(_status_table_url(c1, a1))
     assert res.status_code == 200
     html = _content(res)
+    parsed = _parse_html(html)
 
-    # S1：已繳交、分數 85
-    assert "陳大明" in html
-    assert "已繳交" in html
-    assert "85" in html
+    def _row_for(name):
+        matches = [r for r in parsed.rows if name in r["text"]]
+        assert len(matches) == 1, f"預期找到唯一一列包含 {name}"
+        return matches[0]
 
-    # S3：未繳交、未評分
-    assert "林小華" in html
-    assert "未繳交" in html
-    assert "未評分" in html
+    # S1：已繳交、分數 85、有該繳交的下載連結（EIR-11.1、EIR-11.2）
+    s1_row = _row_for("陳大明")
+    assert "已繳交" in s1_row["text"]
+    assert "85" in s1_row["text"] or s1_row["input_values"].get("score") == "85"
+    assert _download_submission_url(c1, a1, sub_s1) in s1_row["links"]
 
-    # S4：已退出，不應列出
+    # S3：未繳交、沒有下載連結
+    s3_row = _row_for("林小華")
+    assert "未繳交" in s3_row["text"]
+    assert not s3_row["links"]
+
+    # S5：已繳交但未評分，顯示「未評分」且有下載連結（EIR-11.1、EIR-11.2）
+    s5_row = _row_for("王未評")
+    assert "已繳交" in s5_row["text"]
+    assert "未評分" in s5_row["text"]
+    assert _download_submission_url(c1, a1, sub_s5) in s5_row["links"]
+
+    # S4：已退出，不應出現在總表（使用含連字號帳號避免與 CSRF token 碰撞）
     assert "張已退" not in html
-    assert "S4" not in html
+    assert "student-withdrawn-4" not in html
 
 
 def test_asg15_edit_after_publish(client, t1, s1, c1):
@@ -290,3 +389,21 @@ def test_asg15_edit_after_publish(client, t1, s1, c1):
     assert "已更正" in s1_html
     assert "85 / 100" not in s1_html
     assert "原評語" not in s1_html
+
+    # 滿分不是 100 的作業（滿分 50）：學生頁應顯示該作業的滿分「45 / 50」（EIR-10.3）
+    a_50 = _make_assignment(c1, title="滿分五十的作業", max_score=50, grades_published=True)
+    sub_50 = _make_submission(a_50, s1, score=40, comment="初評")
+
+    client.force_login(t1)
+    _assert_redirects(
+        client.post(
+            _grade_url(c1, a_50, sub_50),
+            {"score": 45, "comment": "更新評語"},
+        )
+    )
+
+    client.force_login(s1)
+    s1_html_50 = _content(client.get(_detail_url(c1, a_50)))
+    assert "45 / 50" in s1_html_50
+    assert "更新評語" in s1_html_50
+    assert "40 / 50" not in s1_html_50
