@@ -75,6 +75,7 @@
 | 12/24 | 重構 | #31 | Claude（聊天）／Claude Opus 5.6 | 找出多餘的參數；說明修改步驟；檢查 SD 修改後的程式 | 重構對象（`_build_status_table_context()` 的 Long Parameter List）；瀏覽器檢查的步驟 | 無 | 程式由 SD 手動修改；AI 檢查時指出 `invalid_form.id` 不存在，SD 改為 `invalid_form.submission.pk`；測試沒有涵蓋多位學生的情況，需要人工確認 | SD；PR 由 QA 審查 | 節省約 1 小時 |
 | 12/24 | 實作 | #33 | Claude Opus 5.5 | 撰寫全站共用的 style.css（SDS 2.1：一般 CSS） | 版面、表單、按鈕、列表、表格與確認對話框的樣式；只使用現有的 HTML 標籤，不需修改模板 | — | 保留 field-error 的紅框（EIR-1.3、EIR-4.2）；97 個測試通過，並以 Chrome 檢查 12 個頁面 | QA | 節省約 30 分鐘 |
 | 12/24 | SDS 更新 | #32 | Claude（聊天）／Claude Opus 5.6 | 對照程式找出 SDS 與實作不一致的地方；起草修改內容 | SDS 1.1 的修改內容；模組架構圖、architecture.md、module-list.md 的 `FieldErrorMixin` | 無 | 導回不一致由 QA 在 #24 發現，實測後另找到 `submit` 有相同情況；程式符合 SDS 4.2.3 的裝飾器順序，因此修改 SDS 而不改程式 | SD；PR 由 RA、QA 審查 | 節省約 1 小時 |
+| 12/24 | SDS 更新 | #34 | Claude（聊天）／Claude Opus 5.6 | 準備 SDS v1.1 簽核 | Approval History 與 Review History 的格式；PR 說明 | 無 | 內容依 #32 的審查紀錄 | SD；PR 由 RA、QA 簽核 | 節省約 15 分鐘 |
 
 ## AI 出錯的例子
 
