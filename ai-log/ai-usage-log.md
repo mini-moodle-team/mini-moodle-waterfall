@@ -69,6 +69,7 @@
 | 12/23 | 實作 | #27 | Claude(chat) / Claude Opus 5.6 | 依 STS 4.3、SDS 4.3、4.6 協助 RA 審查 `announcements` 的測試、實作計畫與 diff | 測試修改意見（TC-ANN-01、02）；以暫時的參考實作與 22 種刻意寫錯的實作檢查測試（17/22 → 21/22）；複查實作，78 個測試通過 | 無 | 剩下 1 種（公告存到其他課程）不再補測，改在審查 diff 時確認；是否修改由 RA 決定 | RA | 節省約 30 分鐘 |
 | 12/24 | 實作 | #28（Agent） | Antigravity / Gemini 4 Neon | 依 STS 4.0、4.5、4.2 起草 `assignments` 與 `TC-CRS-19` 測試，審查修改後依 SDS 4.5、4.6、module-list.md 提出實作計畫並實作 | 測試檔：`src/tests/agent/` 的 `test_assignments_manage.py`、`test_assignments_submit.py`、`test_assignments_grade.py`（TC-ASG-01～18）、`test_courses_access.py`（TC-CRS-19）；實作：`assignments` 的 models 方法、forms、views、urls 與 4 個模板；未修改測試，CI 通過 | 依 RA 審查補測 9 項（例如 TC-ASG-13 隨機失敗、教師不能繳交、非成員不能下載附件）；實作小修 4 點（例如還沒繳交也顯示「成績尚未發布」） | 原測試漏掉這些情況也會通過；EIR-10.3 要求發布前顯示「成績尚未發布」；文件未規定的項目由 RA 決定（見 PR 注意事項） | RA；PR 由 QA 審查 | 節省約 5 小時 |
 | 12/24 | 實作 | #28 | Claude(chat) / Claude Opus 5.6 | 依 STS 4.5、SDS 4.5、4.6 協助 RA 審查 `assignments` 的測試、實作計畫與 diff | 測試修改意見 9 項；以暫時的參考實作與 77 種刻意寫錯的實作檢查測試（52/77 → 66/77）；計畫補上「上傳資料夾不存在時自動建立」；實作小修 4 點 | 無 | 剩下的缺口不再補測，改在審查 diff 時逐一實測（見 PR 注意事項）；是否修改由 RA 決定 | RA | 節省約 2 小時 |
+| 12/24 | 重構 | #29 | Claude（聊天）／Claude Opus 5.6 | 對照 repo 找出可重構的 Code Smell；說明 Extract Method 的步驟；檢查 SD 重構後的程式 | 重構對象（`submit()` 的 Long Method）；`_save_submission` 的參數改為 `assignment, student, uploaded`；docstring | 無 | 只傳入需要的值，函式不依賴 `request` 與 `form`；程式由 SD 以 VS Code 的 Extract Method 抽出並手動調整 | SD；PR 由 QA 審查 | 節省約 30 分鐘 |
 
 ## AI 出錯的例子
 
