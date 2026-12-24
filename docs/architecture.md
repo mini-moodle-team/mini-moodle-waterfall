@@ -86,7 +86,7 @@ src/
 ├── manage.py                 Django 指令入口（啟動伺服器、建立資料表）
 ├── requirements.txt          套件清單
 ├── config/                   專案設定（settings.py、根網址 urls.py）
-├── common/                   共用：權限檢查、PDF 檢查、密碼規則
+├── common/                   共用：權限檢查、PDF 檢查、密碼規則、表單錯誤標示
 ├── accounts/                 1 註冊、2 登入
 ├── courses/                  3 建立與管理課程、4 加入與退出課程、5 課程成員
 ├── announcements/            6 公告

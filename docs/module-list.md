@@ -87,3 +87,4 @@ Django（MVT）專案，分為 5 個功能 app 與共用的 `common`，結構與
   - 多個裝飾器疊加時需全部通過（AND）；「作者或教師」這類 OR 條件以單一複合裝飾器 `message_author_or_course_teacher_required` 處理
 - PDF 檢查：`validate_pdf(file) -> None`，副檔名不是 `.pdf` 或超過 10 MB 時拋出錯誤（FR-8.12、FR-8.13、DD-8）
 - 密碼規則：`validate_password_rule(password) -> None`，少於 8 個字元或未同時包含英文字母與數字時拋出錯誤（NFR-SEC-01、DD-5）
+- 表單錯誤標示：`FieldErrorMixin`（`common/forms.py`），驗證失敗的欄位加上 `field-error` class（EIR-1.3、EIR-4.2）；由 `RegisterForm`、`courses` 的 4 個表單、`AnnouncementForm`、`assignments` 的 3 個表單繼承
