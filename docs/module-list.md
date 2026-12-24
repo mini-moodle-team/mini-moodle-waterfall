@@ -1,6 +1,6 @@
 # Mini Moodle 模組清單（設計 v2）
 
-Django（MVT）專案，分為 5 個功能 app 與共用的 `common`，結構與設計決定見 `docs/architecture.md`。以下只列出主要操作的簽章，尚未實作。
+Django（MVT）專案，分為 5 個功能 app 與共用的 `common`，結構與設計決定見 `docs/architecture.md`。以下只列出主要操作的簽章，皆已實作。
 登入檢查使用 Django 的 LoginRequiredMiddleware（註冊頁、登入頁除外，FR-2.5）；其餘權限檢查以 `common/permissions.py` 的裝飾器加在 view 上。
 與單一課程有關的 view 都依 architecture.md 3.1 節的網址規劃接收 `course_id`；網址中若還有公告、留言、作業或繳交的編號，view 也一併接收。
 

@@ -29,6 +29,8 @@
 | 2026-12-10 | cloudberry317（RA） | [PR #12－第一輪](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/12#pullrequestreview-6265065782) | 4.2.2 標題前缺空行，pandoc 不會轉成標題；log #2 Evidence 的章節編號錯誤（4.6.6 未修改，應為 4.6.4）。 | SD 補上空行（`414ab20`）；Evidence 改為「4.6.2 第 4 項與 4.6.4」，log 與附錄 A 同步修改。 |
 | 2026-12-10 | cloudberry317（RA） | [PR #12－修正後複查](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/12#pullrequestreview-6265636605) | 已核對兩項修正。 | 修正均已完成，RA Approve，建議等 QA 確認後再合併。 |
 | 2026-12-10 | youchentsai（QA） | [PR #12－QA 審查](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/12#pullrequestreview-6267198167) | 確認修改正確。 | QA Approve 並合併。 |
+| 2026-12-24 | youchentsai（QA） | [PR #32－QA 審查](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/32#pullrequestreview-6493556767) | 已對照程式確認 `FieldErrorMixin`、4.6.2 的導回例外與 `handler404`、附錄 A.2、模組架構圖正確；`withdraw` 的測試缺口建議不補測。 | QA Approve；測試缺口在報告列為已知缺口。 |
+| 2026-12-24 | cloudberry317（RA） | [PR #32－第一輪](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/32#pullrequestreview-6493629050) | module-list.md 仍寫「尚未實作」；4.6.2 的導回例外沒有說明保留的原因。 | SD 修正 module-list.md，並在 4.6.2 補上原因。 |
 
 ### Approval History（簽核紀錄）
 
@@ -405,7 +407,7 @@ N/A — 見 4.6.4。
 
 **錯誤處理：**
 
-- 表單輸入不合法：重新顯示表單，在欄位旁以繁體中文文字顯示原因（EIR-3.5、EIR-4.2、EIR-6.3、EIR-12.4）；有錯誤的欄位另以紅色邊框標示（系所代碼依 EIR-4.2；其他欄位為求畫面一致，也以 FieldErrorMixin 標示，見 4.6.1）。
+- 表單輸入不合法：重新顯示表單，在欄位旁以繁體中文文字顯示原因（EIR-3.5、EIR-4.2、EIR-6.3、EIR-12.4）；有錯誤的欄位另以紅色邊框標示（系所代碼依 EIR-4.2；其他欄位為求畫面一致，也以 `FieldErrorMixin` 標示，見 4.6.1）。
 - 沒有權限或資料不存在：不顯示錯誤頁，依 DD-9 導回：不是課程成員，或課程、資料不存在時，導回課程列表；是課程成員但沒有權限時，導回該課程的課程頁（4.6.2）。
 
 **效能：** SRS 未設定回應時間與同時使用人數（SRS 4.8），本模組沒有效能要求。
@@ -623,7 +625,7 @@ N/A — 見 4.6.4。
 
 第 2、4 項只適用於網址包含課程編號的請求（使用 `member_required`、`course_teacher_required`、`message_author_required`、`message_author_or_course_teacher_required`）；網址沒有課程編號的請求（使用 `teacher_required`、`student_required`）只檢查第 1、3 項。
 
-例外：`withdraw` 與 `submit` 先套用 `student_required`，再套用 `member_required`。課程教師送出這兩個請求時，會先被 `student_required` 導回課程列表，不是導回該課程的課程頁。學生仍依上表檢查。
+例外：`withdraw` 與 `submit` 先套用 `student_required`，再套用 `member_required`。課程教師送出這兩個請求時，會先被 `student_required` 導回課程列表，不是導回該課程的課程頁。學生仍依上表檢查。保留此行為：程式符合 4.2.3 的裝飾器順序；教師的頁面沒有這兩個按鈕，只有自行送出請求才會發生，而且操作仍會被拒絕，不影響 NFR-SEC-02。
 
 網址本身不存在時，Django 在網址解析時就回傳 404，不會進入上表的檢查；`handler404` 指向導回課程列表的 view（DD-9）。Django 只在 `DEBUG = False` 時使用 `handler404`；目前 `settings.py` 為開發設定 `DEBUG = True`，網址不存在時會顯示 Django 的除錯頁面。
 
