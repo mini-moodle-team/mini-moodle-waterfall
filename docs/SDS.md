@@ -594,17 +594,20 @@ N/A — 見 4.6.4。
 
 #### 4.6.1 Component Design Description
 
-`common` 是各功能模組共用的模組，不對應單一核心功能，也沒有自己的資料模型。它集中了三種會被多個模組重複使用的檢查，讓同一條規則只寫在一個地方：
+`common` 是各功能模組共用的模組，不對應單一核心功能，也沒有自己的資料模型。它集中了會被多個模組重複使用的檢查與表單行為，讓同一條規則只寫在一個地方：
 
 | 子模組 | 內容 | 使用者 | 對應需求 |
 | --- | --- | --- | --- |
 | `permissions.py` | 身分、課程成員資格、課程教師、留言作者的檢查函式與裝飾器 | `courses`、`announcements`、`board`、`assignments` 的 view | NFR-SEC-02 |
 | PDF 檢查 | `validate_pdf(file)` | `assignments` 的 `AssignmentForm`（有上傳附件時）、`SubmissionForm` | FR-8.12、FR-8.13 |
 | 密碼規則 | `validate_password_rule(password)` | `accounts` 的 `RegisterForm` | NFR-SEC-01 |
+| `forms.py` | `FieldErrorMixin`：驗證失敗的欄位加上 `field-error` class，以紅色邊框標示 | `accounts` 的 `RegisterForm`、`courses` 的 4 個表單、`announcements` 的 `AnnouncementForm`、`assignments` 的 3 個表單 | EIR-1.3、EIR-4.2 |
 
 **登入檢查不在 `common`**：「是否已登入」使用 Django 內建的 LoginRequiredMiddleware，在專案設定中統一開啟，註冊頁與登入頁例外（FR-2.5）。`common/permissions.py` 只負責登入以外的權限檢查。
 
-**與其他模組的相依關係：** `permissions.py` 需要讀取 `accounts.User` 的身分、`courses` 的 `Course`、`Enrollment`（成員資格），以及 `announcements.Announcement`、`board.Message`、`assignments.Assignment`、`Submission`（檢查資源是否屬於課程、留言作者），因此和 `courses`、`announcements`、`board`、`assignments` 互相相依（見模組架構圖 [R4] 與 4.2.1 的已知問題）。
+**`FieldErrorMixin`：** 原本四個 app 的 `forms.py` 各自寫了相同的邏輯，重構時抽到 `common/forms.py`（#30）。使用時須放在 `forms.Form`／`forms.ModelForm` 之前繼承，否則不會執行。`LoginForm` 不使用，因為登入失敗時不個別標示欄位（EIR-2.2）；`board` 的 `MessageForm` 也不使用。
+
+**與其他模組的相依關係：** `permissions.py` 需要讀取 `accounts.User` 的身分、`courses` 的 `Course`、`Enrollment`（成員資格），以及 `announcements.Announcement`、`board.Message`、`assignments.Assignment`、`Submission`（檢查資源是否屬於課程、留言作者），因此和 `courses`、`announcements`、`board`、`assignments` 互相相依（見模組架構圖 [R4] 與 4.2.1 的已知問題）。`forms.py` 不匯入任何 app，沒有增加新的互相相依。
 
 #### 4.6.2 Workflows and Algorithms
 
