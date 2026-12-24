@@ -74,6 +74,7 @@
 | 12/24 | 重構 | #30 | Claude（聊天）／Claude Opus 5.6 | 找出重複的程式；起草給 Claude Code 的指令；檢查 Agent 的計畫與 diff | 指令內容；瀏覽器檢查的步驟；確認測試沒有保護紅框（刻意弄壞後 97 個測試仍通過） | 更正 AI 說錯的「瀏覽器會擋下空白送出」（註冊頁沒有擋） | 測試通過不足以證明外部行為不變，需要人工確認；審查與寫程式使用不同的 AI 對話（workflow 第 7 節） | SD | 節省約 1 小時 |
 | 12/24 | 重構 | #31 | Claude（聊天）／Claude Opus 5.6 | 找出多餘的參數；說明修改步驟；檢查 SD 修改後的程式 | 重構對象（`_build_status_table_context()` 的 Long Parameter List）；瀏覽器檢查的步驟 | 無 | 程式由 SD 手動修改；AI 檢查時指出 `invalid_form.id` 不存在，SD 改為 `invalid_form.submission.pk`；測試沒有涵蓋多位學生的情況，需要人工確認 | SD；PR 由 QA 審查 | 節省約 1 小時 |
 | 12/24 | SDS 更新 | #32 | Claude（聊天）／Claude Opus 5.6 | 對照程式找出 SDS 與實作不一致的地方；起草修改內容 | SDS 1.1 的修改內容；模組架構圖、architecture.md、module-list.md 的 `FieldErrorMixin` | 無 | 導回不一致由 QA 在 #24 發現，實測後另找到 `submit` 有相同情況；程式符合 SDS 4.2.3 的裝飾器順序，因此修改 SDS 而不改程式 | SD；PR 由 RA、QA 審查 | 節省約 1 小時 |
+| 12/24 | SDS 更新 | #33 | Claude（聊天）／Claude Opus 5.6 | 準備 SDS v1.1 簽核 | Approval History 與 Review History 的格式；PR 說明 | 無 | 內容依 #32 的審查紀錄 | SD；PR 由 RA、QA 簽核 | 節省約 15 分鐘 |
 
 ## AI 出錯的例子
 
