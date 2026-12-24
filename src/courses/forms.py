@@ -5,26 +5,13 @@ from django import forms
 from django.contrib.auth import get_user_model
 
 from accounts.models import Role
+from common.forms import FieldErrorMixin
 from courses.models import Course, Enrollment
 
 DEPT_CODE_PATTERN = re.compile(r"^[A-Z]{2}$")
 
 
-class _FieldErrorClassMixin:
-    """驗證失敗的欄位加上 field-error class（EIR-4.2）。"""
-
-    def full_clean(self):
-        super().full_clean()
-        for field_name in self.errors:
-            if field_name in self.fields:
-                widget = self.fields[field_name].widget
-                existing = widget.attrs.get("class", "").split()
-                if "field-error" not in existing:
-                    existing.append("field-error")
-                    widget.attrs["class"] = " ".join(existing)
-
-
-class CourseCreateForm(_FieldErrorClassMixin, forms.ModelForm):
+class CourseCreateForm(FieldErrorMixin, forms.ModelForm):
     """建立課程表單（FR-3.2、FR-3.3、EIR-4.1、EIR-4.2）。"""
 
     # 不在此處加 max_length=2，讓所有不符格式（含超過 2 字元）統一由 clean_dept_code 驗證
@@ -46,7 +33,7 @@ class CourseCreateForm(_FieldErrorClassMixin, forms.ModelForm):
         return dept_code
 
 
-class CourseSettingsForm(_FieldErrorClassMixin, forms.ModelForm):
+class CourseSettingsForm(FieldErrorMixin, forms.ModelForm):
     """課程設定表單：只開放名稱與說明，不可修改系所代碼與課碼（FR-3.7、SDS 4.2.3）。"""
 
     class Meta:
@@ -58,7 +45,7 @@ class CourseSettingsForm(_FieldErrorClassMixin, forms.ModelForm):
         }
 
 
-class JoinForm(_FieldErrorClassMixin, forms.Form):
+class JoinForm(FieldErrorMixin, forms.Form):
     """學生以課碼加入課程表單（FR-4.3～FR-4.5、EIR-3.5、SDS 4.2.2）。"""
 
     course_code = forms.CharField(label="課碼")
@@ -84,7 +71,7 @@ class JoinForm(_FieldErrorClassMixin, forms.Form):
         return code
 
 
-class AddStudentForm(_FieldErrorClassMixin, forms.Form):
+class AddStudentForm(FieldErrorMixin, forms.Form):
     """教師手動新增學生表單（FR-5.3～FR-5.5、EIR-6.3、SDS 4.2.2）。"""
 
     account = forms.CharField(label="學生帳號")
