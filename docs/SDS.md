@@ -31,6 +31,7 @@
 | 2026-12-10 | youchentsai（QA） | [PR #12－QA 審查](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/12#pullrequestreview-6267198167) | 確認修改正確。 | QA Approve 並合併。 |
 | 2026-12-24 | youchentsai（QA） | [PR #32－QA 審查](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/32#pullrequestreview-6493556767) | 已對照程式確認 `FieldErrorMixin`、4.6.2 的導回例外與 `handler404`、附錄 A.2、模組架構圖正確；`withdraw` 的測試缺口建議不補測。 | QA Approve；測試缺口在報告列為已知缺口。 |
 | 2026-12-24 | cloudberry317（RA） | [PR #32－第一輪](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/32#pullrequestreview-6493629050) | module-list.md 仍寫「尚未實作」；4.6.2 的導回例外沒有說明保留的原因。 | SD 修正 module-list.md，並在 4.6.2 補上原因。 |
+| 2026-12-24 | cloudberry317（RA） | [PR #32－修正後複查](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/32#pullrequestreview-6493805087) | 已核對兩項修正。 | 修正均已完成，RA Approve。 |
 
 ### Approval History（簽核紀錄）
 
@@ -39,6 +40,9 @@
 | 1.0 | cloudberry317 | RA | 2026-12-10 |
 | 1.0 | Xyvlio | SD | 2026-12-10 |
 | 1.0 | youchentsai | QA | 2026-12-10 |
+| 1.1 | cloudberry317 | RA | 2026-12-24 |
+| 1.1 | Xyvlio | SD | 2026-12-24 |
+| 1.1 | youchentsai | QA | 2026-12-24 |
 
 ## Table of Contents
 
