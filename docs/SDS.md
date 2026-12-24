@@ -2,8 +2,8 @@
 
 **Project name：** Mini Moodle\
 **Document：** Software Design Specification（SDS）\
-**Date：** 2026-12-10\
-**Version：** 1.0\
+**Date：** 2026-12-24\
+**Version：** 1.1\
 **By：** Mini Moodle 團隊\
 **Repository：** <https://github.com/mini-moodle-team/mini-moodle-waterfall>
 
@@ -14,6 +14,7 @@
 | 0.1（草稿） | 2026-12-05 | cloudberry317（RA） | 建立 SDS 骨架；完成第 1 章、4.2、4.6、第 5、6 章。 | 開始 HW5 SDS 撰寫 |
 | 0.1（草稿） | 2026-12-07 | youchentsai（QA） | 完成第 2 章（架構概觀）、第 3 章（設計決策 DD-A～DD-C）。 | HW5 Part A 要求架構概觀與至少 3 個設計決策 |
 | 1.0 | 2026-12-10 | Xyvlio（SD） | 附錄 A、B；依 AI 設計審查修改 2.1、4.2、4.5、4.6；新增審查紀錄與簽核紀錄 | HW5 Part B |
+| 1.1 | 2026-12-24 | Xyvlio（SD） | 2.2、4.2.3、4.6.1、4.6.3、4.6.6 加入重構後的 `FieldErrorMixin`（#30）；4.6.2 補充 `handler404` 的使用條件；附錄 A.2 補充測試檔的新位置；更新模組架構圖 | 期末專案：依實際實作與重構結果更新 SDS |
 
 ### Review History（審查紀錄）
 
@@ -622,7 +623,7 @@ N/A — 見 4.6.4。
 
 第 2、4 項只適用於網址包含課程編號的請求（使用 `member_required`、`course_teacher_required`、`message_author_required`、`message_author_or_course_teacher_required`）；網址沒有課程編號的請求（使用 `teacher_required`、`student_required`）只檢查第 1、3 項。
 
-網址本身不存在時，Django 在網址解析時就回傳 404，不會進入上表的檢查；`handler404` 指向導回課程列表的 view（DD-9）。
+網址本身不存在時，Django 在網址解析時就回傳 404，不會進入上表的檢查；`handler404` 指向導回課程列表的 view（DD-9）。Django 只在 `DEBUG = False` 時使用 `handler404`；目前 `settings.py` 為開發設定 `DEBUG = True`，網址不存在時會顯示 Django 的除錯頁面。
 
 第 4 項防止使用者修改網址中的編號，存取或繳交到其他課程的資料。即使頁面已隱藏某個按鈕，伺服器仍會再檢查一次（NFR-SEC-02）。
 
@@ -775,7 +776,7 @@ N/A — 範本將本章列為選填（OPTIONAL），用於 SRS 中標示為關�
 ### A.2 已實作的變更（#11）
 
 - 程式：`src/courses/codes.py` 的 `generate_course_code(dept_code, is_taken, digits)`；`Course.generate_code()` 呼叫它（4.2.2）
-- 測試：`src/tests/test_course_codes.py`
+- 測試：`src/tests/test_course_codes.py`（期末專案起移至 `src/tests/agent/test_course_codes.py`）
   - `test_collision_regenerates_code`：第一次產生的課碼已存在時，回傳第二次產生的課碼
   - `test_code_format_is_dept_code_plus_7_digits`：格式為系所代碼 + 7 位數字
   - `test_random_digits_pads_with_leading_zeros`：亂數很小時補 0 到 7 位
