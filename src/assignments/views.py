@@ -110,6 +110,31 @@ def _build_status_table_context(course, assignment, invalid_submission_id=None, 
     return context
 
 
+
+def _save_submission(assignment, student, uploaded):
+    """儲存繳交：第一次繳交建立紀錄；重新繳交先存新檔並更新原紀錄（保留分數），再刪除舊檔（FR-8.4、FR-8.6、DD-1）。"""
+    new_stored_name = _save_uploaded_pdf(uploaded)
+    now = timezone.now()
+    existing = Submission.objects.filter(
+        assignment=assignment, student=student
+    ).first()
+    if existing is not None:
+        old_stored_name = existing.stored_name
+        existing.original_name = uploaded.name
+        existing.stored_name = new_stored_name
+        existing.submitted_at = now
+        existing.save()
+        _delete_stored_file(old_stored_name)
+    else:
+        Submission.objects.create(
+            assignment=assignment,
+            student=student,
+            original_name=uploaded.name,
+            stored_name=new_stored_name,
+            submitted_at=now,
+        )
+
+
 @member_required  # NFR-SEC-02：只有課程成員能查看作業列表（FR-4.7、FR-8.3）
 def assignment_list(request, course_id):  # FR-8.3、EIR-9.1
     """作業列表頁：列出該課程所有作業的標題與截止時間。"""
@@ -269,27 +294,7 @@ def submit(request, course_id, assignment_id):  # FR-8.4～FR-8.6、DD-1、EIR-1
         context = _build_detail_context(request, course, assignment, submit_form=form)
         return render(request, "assignments/detail.html", context)
 
-    uploaded = form.cleaned_data["file"]
-    new_stored_name = _save_uploaded_pdf(uploaded)
-    now = timezone.now()
-    existing = Submission.objects.filter(
-        assignment=assignment, student=request.user
-    ).first()
-    if existing is not None:
-        old_stored_name = existing.stored_name
-        existing.original_name = uploaded.name
-        existing.stored_name = new_stored_name
-        existing.submitted_at = now
-        existing.save()
-        _delete_stored_file(old_stored_name)
-    else:
-        Submission.objects.create(
-            assignment=assignment,
-            student=request.user,
-            original_name=uploaded.name,
-            stored_name=new_stored_name,
-            submitted_at=now,
-        )
+    _save_submission(assignment, request.user, form.cleaned_data["file"])
     return redirect(
         "assignments:assignment_detail",
         course_id=course.pk,
