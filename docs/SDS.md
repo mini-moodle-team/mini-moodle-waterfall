@@ -14,7 +14,7 @@
 | 0.1（草稿） | 2026-12-05 | cloudberry317（RA） | 建立 SDS 骨架；完成第 1 章、4.2、4.6、第 5、6 章。 | 開始 HW5 SDS 撰寫 |
 | 0.1（草稿） | 2026-12-07 | youchentsai（QA） | 完成第 2 章（架構概觀）、第 3 章（設計決策 DD-A～DD-C）。 | HW5 Part A 要求架構概觀與至少 3 個設計決策 |
 | 1.0 | 2026-12-10 | Xyvlio（SD） | 附錄 A、B；依 AI 設計審查修改 2.1、4.2、4.5、4.6；新增審查紀錄與簽核紀錄 | HW5 Part B |
-| 1.1 | 2026-12-24 | Xyvlio（SD） | 2.2、4.2.3、4.6.1、4.6.3、4.6.6 加入重構後的 `FieldErrorMixin`（#30）；4.6.2 補充 `handler404` 的使用條件；附錄 A.2 補充測試檔的新位置；更新模組架構圖 | 期末專案：依實際實作與重構結果更新 SDS |
+| 1.1 | 2026-12-24 | Xyvlio（SD） | 2.2、4.2.3、4.6.1、4.6.3、4.6.6 加入重構後的 `FieldErrorMixin`（#30）；4.6.2 補充 `handler404` 的使用條件，以及 `withdraw`、`submit` 的導回例外（#24 QA 審查）；附錄 A.2 補充測試檔的新位置；更新模組架構圖 | 期末專案：依實際實作與重構結果更新 SDS |
 
 ### Review History（審查紀錄）
 
@@ -622,6 +622,8 @@ N/A — 見 4.6.4。
 | 4 | 網址中的公告、留言、作業、繳交屬於網址中的課程；繳交另須屬於網址中的作業 | 導回該課程的課程頁（不是成員則導回課程列表） |
 
 第 2、4 項只適用於網址包含課程編號的請求（使用 `member_required`、`course_teacher_required`、`message_author_required`、`message_author_or_course_teacher_required`）；網址沒有課程編號的請求（使用 `teacher_required`、`student_required`）只檢查第 1、3 項。
+
+例外：`withdraw` 與 `submit` 先套用 `student_required`，再套用 `member_required`。課程教師送出這兩個請求時，會先被 `student_required` 導回課程列表，不是導回該課程的課程頁。學生仍依上表檢查。
 
 網址本身不存在時，Django 在網址解析時就回傳 404，不會進入上表的檢查；`handler404` 指向導回課程列表的 view（DD-9）。Django 只在 `DEBUG = False` 時使用 `handler404`；目前 `settings.py` 為開發設定 `DEBUG = True`，網址不存在時會顯示 Django 的除錯頁面。
 
