@@ -5,6 +5,7 @@ from django.db.models import Max
 from django.utils import timezone
 
 from common import validate_pdf
+from common.forms import FieldErrorMixin
 
 from .models import Assignment, Submission
 
@@ -16,18 +17,7 @@ DUE_AT_INPUT_FORMATS = [
 ]
 
 
-def _mark_error_fields(form):
-    """驗證失敗的欄位加上 field-error class。"""
-    for field_name in form.errors:
-        if field_name in form.fields:
-            widget = form.fields[field_name].widget
-            existing = widget.attrs.get("class", "").split()
-            if "field-error" not in existing:
-                existing.append("field-error")
-                widget.attrs["class"] = " ".join(existing)
-
-
-class AssignmentForm(forms.ModelForm):
+class AssignmentForm(FieldErrorMixin, forms.ModelForm):
     """建立與編輯作業表單（FR-8.1、FR-8.2、FR-8.12、FR-8.13、DD-4、DD-10）。"""
 
     due_at = forms.DateTimeField(
@@ -82,12 +72,8 @@ class AssignmentForm(forms.ModelForm):
                 raise ValidationError(f"滿分不得低於已給的最高分（{highest}）")
         return max_score
 
-    def full_clean(self):
-        super().full_clean()
-        _mark_error_fields(self)
 
-
-class SubmissionForm(forms.Form):
+class SubmissionForm(FieldErrorMixin, forms.Form):
     """學生繳交作業表單（FR-8.4、FR-8.12、FR-8.13、EIR-9.4、EIR-10.1）。"""
 
     file = forms.FileField(
@@ -102,12 +88,8 @@ class SubmissionForm(forms.Form):
             validate_pdf(uploaded)
         return uploaded
 
-    def full_clean(self):
-        super().full_clean()
-        _mark_error_fields(self)
 
-
-class GradeForm(forms.Form):
+class GradeForm(FieldErrorMixin, forms.Form):
     """教師批改表單（FR-8.8、FR-8.9、FR-8.14、EIR-11.2、EIR-11.3）。"""
 
     score = forms.IntegerField(label="分數")
@@ -137,7 +119,3 @@ class GradeForm(forms.Form):
         except ValidationError as exc:
             self.add_error("score", exc)
         return cleaned_data
-
-    def full_clean(self):
-        super().full_clean()
-        _mark_error_fields(self)

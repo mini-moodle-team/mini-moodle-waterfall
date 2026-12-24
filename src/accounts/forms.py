@@ -3,9 +3,10 @@ from django import forms
 
 from accounts.models import Role, User
 from common import validate_password_rule
+from common.forms import FieldErrorMixin
 
 
-class RegisterForm(forms.ModelForm):
+class RegisterForm(FieldErrorMixin, forms.ModelForm):
     """註冊表單（FR-1.1～FR-1.7、EIR-1.1～EIR-1.3、NFR-SEC-01）。
 
     帳號是否重複由 ModelForm 依 User.account 的 unique 檢查。
@@ -37,13 +38,6 @@ class RegisterForm(forms.ModelForm):
         if password and password_confirm and password != password_confirm:
             self.add_error("password_confirm", "兩次密碼不一致")
         return cleaned_data
-
-    def full_clean(self):
-        """驗證失敗的欄位加上 field-error class，以紅色邊框標示（EIR-1.3）。"""
-        super().full_clean()
-        for field_name in self.errors:
-            if field_name in self.fields:
-                self.fields[field_name].widget.attrs["class"] = "field-error"
 
 
 class LoginForm(forms.Form):
