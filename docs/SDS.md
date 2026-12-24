@@ -2,8 +2,8 @@
 
 **Project name：** Mini Moodle\
 **Document：** Software Design Specification（SDS）\
-**Date：** 2026-12-10\
-**Version：** 1.0\
+**Date：** 2026-12-24\
+**Version：** 1.1\
 **By：** Mini Moodle 團隊\
 **Repository：** <https://github.com/mini-moodle-team/mini-moodle-waterfall>
 
@@ -14,6 +14,7 @@
 | 0.1（草稿） | 2026-12-05 | cloudberry317（RA） | 建立 SDS 骨架；完成第 1 章、4.2、4.6、第 5、6 章。 | 開始 HW5 SDS 撰寫 |
 | 0.1（草稿） | 2026-12-07 | youchentsai（QA） | 完成第 2 章（架構概觀）、第 3 章（設計決策 DD-A～DD-C）。 | HW5 Part A 要求架構概觀與至少 3 個設計決策 |
 | 1.0 | 2026-12-10 | Xyvlio（SD） | 附錄 A、B；依 AI 設計審查修改 2.1、4.2、4.5、4.6；新增審查紀錄與簽核紀錄 | HW5 Part B |
+| 1.1 | 2026-12-24 | Xyvlio（SD） | 2.2、4.2.3、4.6.1、4.6.3、4.6.6 加入重構後的 `FieldErrorMixin`（#30）；4.6.2 補充 `handler404` 的使用條件，以及 `withdraw`、`submit` 的導回例外（#24 QA 審查）；附錄 A.2 補充測試檔的新位置；更新模組架構圖 | 期末專案：依實際實作與重構結果更新 SDS |
 
 ### Review History（審查紀錄）
 
@@ -28,6 +29,8 @@
 | 2026-12-10 | cloudberry317（RA） | [PR #12－第一輪](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/12#pullrequestreview-6265065782) | 4.2.2 標題前缺空行，pandoc 不會轉成標題；log #2 Evidence 的章節編號錯誤（4.6.6 未修改，應為 4.6.4）。 | SD 補上空行（`414ab20`）；Evidence 改為「4.6.2 第 4 項與 4.6.4」，log 與附錄 A 同步修改。 |
 | 2026-12-10 | cloudberry317（RA） | [PR #12－修正後複查](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/12#pullrequestreview-6265636605) | 已核對兩項修正。 | 修正均已完成，RA Approve，建議等 QA 確認後再合併。 |
 | 2026-12-10 | youchentsai（QA） | [PR #12－QA 審查](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/12#pullrequestreview-6267198167) | 確認修改正確。 | QA Approve 並合併。 |
+| 2026-12-24 | youchentsai（QA） | [PR #32－QA 審查](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/32#pullrequestreview-6493556767) | 已對照程式確認 `FieldErrorMixin`、4.6.2 的導回例外與 `handler404`、附錄 A.2、模組架構圖正確；`withdraw` 的測試缺口建議不補測。 | QA Approve；測試缺口在報告列為已知缺口。 |
+| 2026-12-24 | cloudberry317（RA） | [PR #32－第一輪](https://github.com/mini-moodle-team/mini-moodle-waterfall/pull/32#pullrequestreview-6493629050) | module-list.md 仍寫「尚未實作」；4.6.2 的導回例外沒有說明保留的原因。 | SD 修正 module-list.md，並在 4.6.2 補上原因。 |
 
 ### Approval History（簽核紀錄）
 
@@ -124,12 +127,12 @@ Mini Moodle 採用 Django 的 MVT 架構（Model–View–Template），頁面�
  
 | 模組 | 職責 | 對應需求 | 資料模型 | 相依的其他模組（依模組架構圖） | SDS |
 | --- | --- | --- | --- | --- | --- |
-| `accounts` | 註冊、登入、登出、帳號資訊頁 | FR-1、FR-2 | User、Role | `common`（密碼規則） | 4.1 |
-| `courses` | 課程列表、建立與設定課程、課程頁、加入／退出課程、成員名單 | FR-3、FR-4、FR-5 | Course、Enrollment | `accounts`、`announcements`（課程頁列出公告）、`common`（permissions） | 4.2 |
-| `announcements` | 發布、編輯、刪除公告；公告列表顯示於課程頁 | FR-6 | Announcement | `courses`、`common`（permissions） | 4.3 |
+| `accounts` | 註冊、登入、登出、帳號資訊頁 | FR-1、FR-2 | User、Role | `common`（密碼規則、表單錯誤標示） | 4.1 |
+| `courses` | 課程列表、建立與設定課程、課程頁、加入／退出課程、成員名單 | FR-3、FR-4、FR-5 | Course、Enrollment | `accounts`、`announcements`（課程頁列出公告）、`common`（permissions、表單錯誤標示） | 4.2 |
+| `announcements` | 發布、編輯、刪除公告；公告列表顯示於課程頁 | FR-6 | Announcement | `courses`、`common`（permissions、表單錯誤標示） | 4.3 |
 | `board` | 留言板，發表、編輯、刪除留言 | FR-7 | Message | `courses`、`accounts`（作者）、`common`（permissions） | 4.4 |
-| `assignments` | 作業、繳交、批改、發布成績、繳交狀況總表、檔案上傳與下載 | FR-8 | Assignment、Submission | `courses`、`accounts`（繳交的學生）、`common`（permissions、PDF 檢查）、`uploads/` | 4.5 |
-| `common` | 權限檢查、PDF 檢查、密碼規則 | NFR-SEC-01、NFR-SEC-02、FR-8.12、FR-8.13 | — | `accounts`（身分）、`courses`（課程成員資格）、`announcements`、`board`、`assignments`（資源屬於課程、留言作者） | 4.6 |
+| `assignments` | 作業、繳交、批改、發布成績、繳交狀況總表、檔案上傳與下載 | FR-8 | Assignment、Submission | `courses`、`accounts`（繳交的學生）、`common`（permissions、PDF 檢查、表單錯誤標示）、`uploads/` | 4.5 |
+| `common` | 權限檢查、PDF 檢查、密碼規則、表單錯誤標示 | NFR-SEC-01、NFR-SEC-02、FR-8.12、FR-8.13、EIR-1.3、EIR-4.2 | — | `accounts`（身分）、`courses`（課程成員資格）、`announcements`、`board`、`assignments`（資源屬於課程、留言作者） | 4.6 |
  
 每個功能資料夾內的檔案相同：`models.py`、`forms.py`、`views.py`、`urls.py`、`templates/`（[R2] 第 3 章）。
  
@@ -404,7 +407,7 @@ N/A — 見 4.6.4。
 
 **錯誤處理：**
 
-- 表單輸入不合法：重新顯示表單，在欄位旁以繁體中文文字顯示原因（EIR-3.5、EIR-4.2、EIR-6.3、EIR-12.4）；系所代碼錯誤時另以紅色邊框標示欄位（EIR-4.2）。
+- 表單輸入不合法：重新顯示表單，在欄位旁以繁體中文文字顯示原因（EIR-3.5、EIR-4.2、EIR-6.3、EIR-12.4）；有錯誤的欄位另以紅色邊框標示（系所代碼依 EIR-4.2；其他欄位為求畫面一致，也以 `FieldErrorMixin` 標示，見 4.6.1）。
 - 沒有權限或資料不存在：不顯示錯誤頁，依 DD-9 導回：不是課程成員，或課程、資料不存在時，導回課程列表；是課程成員但沒有權限時，導回該課程的課程頁（4.6.2）。
 
 **效能：** SRS 未設定回應時間與同時使用人數（SRS 4.8），本模組沒有效能要求。
@@ -594,17 +597,20 @@ N/A — 見 4.6.4。
 
 #### 4.6.1 Component Design Description
 
-`common` 是各功能模組共用的模組，不對應單一核心功能，也沒有自己的資料模型。它集中了三種會被多個模組重複使用的檢查，讓同一條規則只寫在一個地方：
+`common` 是各功能模組共用的模組，不對應單一核心功能，也沒有自己的資料模型。它集中了會被多個模組重複使用的檢查與表單行為，讓同一條規則只寫在一個地方：
 
 | 子模組 | 內容 | 使用者 | 對應需求 |
 | --- | --- | --- | --- |
 | `permissions.py` | 身分、課程成員資格、課程教師、留言作者的檢查函式與裝飾器 | `courses`、`announcements`、`board`、`assignments` 的 view | NFR-SEC-02 |
 | PDF 檢查 | `validate_pdf(file)` | `assignments` 的 `AssignmentForm`（有上傳附件時）、`SubmissionForm` | FR-8.12、FR-8.13 |
 | 密碼規則 | `validate_password_rule(password)` | `accounts` 的 `RegisterForm` | NFR-SEC-01 |
+| `forms.py` | `FieldErrorMixin`：驗證失敗的欄位加上 `field-error` class，以紅色邊框標示 | `accounts` 的 `RegisterForm`、`courses` 的 4 個表單、`announcements` 的 `AnnouncementForm`、`assignments` 的 3 個表單 | EIR-1.3、EIR-4.2 |
 
 **登入檢查不在 `common`**：「是否已登入」使用 Django 內建的 LoginRequiredMiddleware，在專案設定中統一開啟，註冊頁與登入頁例外（FR-2.5）。`common/permissions.py` 只負責登入以外的權限檢查。
 
-**與其他模組的相依關係：** `permissions.py` 需要讀取 `accounts.User` 的身分、`courses` 的 `Course`、`Enrollment`（成員資格），以及 `announcements.Announcement`、`board.Message`、`assignments.Assignment`、`Submission`（檢查資源是否屬於課程、留言作者），因此和 `courses`、`announcements`、`board`、`assignments` 互相相依（見模組架構圖 [R4] 與 4.2.1 的已知問題）。
+**`FieldErrorMixin`：** 原本四個 app 的 `forms.py` 各自寫了相同的邏輯，重構時抽到 `common/forms.py`（#30）。使用時須放在 `forms.Form`／`forms.ModelForm` 之前繼承，否則不會執行。`LoginForm` 不使用，因為登入失敗時不個別標示欄位（EIR-2.2）；`board` 的 `MessageForm` 也不使用。
+
+**與其他模組的相依關係：** `permissions.py` 需要讀取 `accounts.User` 的身分、`courses` 的 `Course`、`Enrollment`（成員資格），以及 `announcements.Announcement`、`board.Message`、`assignments.Assignment`、`Submission`（檢查資源是否屬於課程、留言作者），因此和 `courses`、`announcements`、`board`、`assignments` 互相相依（見模組架構圖 [R4] 與 4.2.1 的已知問題）。`forms.py` 不匯入任何 app，沒有增加新的互相相依。
 
 #### 4.6.2 Workflows and Algorithms
 
@@ -619,7 +625,9 @@ N/A — 見 4.6.4。
 
 第 2、4 項只適用於網址包含課程編號的請求（使用 `member_required`、`course_teacher_required`、`message_author_required`、`message_author_or_course_teacher_required`）；網址沒有課程編號的請求（使用 `teacher_required`、`student_required`）只檢查第 1、3 項。
 
-網址本身不存在時，Django 在網址解析時就回傳 404，不會進入上表的檢查；`handler404` 指向導回課程列表的 view（DD-9）。
+例外：`withdraw` 與 `submit` 先套用 `student_required`，再套用 `member_required`。課程教師送出這兩個請求時，會先被 `student_required` 導回課程列表，不是導回該課程的課程頁。學生仍依上表檢查。保留此行為：程式符合 4.2.3 的裝飾器順序；教師的頁面沒有這兩個按鈕，只有自行送出請求才會發生，而且操作仍會被拒絕，不影響 NFR-SEC-02。
+
+網址本身不存在時，Django 在網址解析時就回傳 404，不會進入上表的檢查；`handler404` 指向導回課程列表的 view（DD-9）。Django 只在 `DEBUG = False` 時使用 `handler404`；目前 `settings.py` 為開發設定 `DEBUG = True`，網址不存在時會顯示 Django 的除錯頁面。
 
 第 4 項防止使用者修改網址中的編號，存取或繳交到其他課程的資料。即使頁面已隱藏某個按鈕，伺服器仍會再檢查一次（NFR-SEC-02）。
 
@@ -671,6 +679,12 @@ N/A — 見 4.6.4。
 | `validate_pdf(file)` | 上傳的檔案 | 無；不合法時拋出錯誤 | FR-8.12、FR-8.13、EIR-9.4 |
 | `validate_password_rule(password)` | 密碼字串 | 無；不合法時拋出錯誤 | NFR-SEC-01 |
 
+**表單 mixin**（各 app 的 form 繼承使用）：
+
+| 類別 | 使用方式 | 行為 | 對應需求 |
+| --- | --- | --- | --- |
+| `FieldErrorMixin` | 放在 `forms.Form`／`forms.ModelForm` 之前繼承 | 驗證後，在有錯誤的欄位加上 `field-error` class；保留 widget 原有的 class，不重複加入 | EIR-1.3、EIR-4.2 |
+
 **錯誤處理：** 權限不符時以導回處理，不拋出錯誤（DD-9）；驗證函式以 `ValidationError` 回報，錯誤訊息為繁體中文（EIR-12.4）。
 
 **效能：** SRS 未設定效能要求（SRS 4.8）。
@@ -708,6 +722,7 @@ N/A — `common` 的函式只供系統內的 view 與 form 呼叫，不直接對
 | FR-7.4 | `message_author_required` | 只有作者能編輯自己的留言 |
 | FR-4.7、FR-7.4、FR-7.5、NFR-SEC-02 | `member_required`、`message_author_or_course_teacher_required` | 刪除者須仍是課程成員，而且是留言作者或該課程教師 |
 | FR-8.12、FR-8.13 | `validate_pdf()` | 由 `assignments.AssignmentForm`（有上傳附件時）與 `SubmissionForm` 呼叫 |
+| EIR-1.3、EIR-4.2 | `FieldErrorMixin` | 由 `accounts`、`courses`、`announcements`、`assignments` 的 form 繼承 |
 
 ---
 
@@ -765,7 +780,7 @@ N/A — 範本將本章列為選填（OPTIONAL），用於 SRS 中標示為關�
 ### A.2 已實作的變更（#11）
 
 - 程式：`src/courses/codes.py` 的 `generate_course_code(dept_code, is_taken, digits)`；`Course.generate_code()` 呼叫它（4.2.2）
-- 測試：`src/tests/test_course_codes.py`
+- 測試：`src/tests/test_course_codes.py`（期末專案起移至 `src/tests/agent/test_course_codes.py`）
   - `test_collision_regenerates_code`：第一次產生的課碼已存在時，回傳第二次產生的課碼
   - `test_code_format_is_dept_code_plus_7_digits`：格式為系所代碼 + 7 位數字
   - `test_random_digits_pads_with_leading_zeros`：亂數很小時補 0 到 7 位

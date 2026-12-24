@@ -1,6 +1,6 @@
 # Mini Moodle 模組清單（設計 v2）
 
-Django（MVT）專案，分為 5 個功能 app 與共用的 `common`，結構與設計決定見 `docs/architecture.md`。以下只列出主要操作的簽章，尚未實作。
+Django（MVT）專案，分為 5 個功能 app 與共用的 `common`，結構與設計決定見 `docs/architecture.md`。以下只列出主要操作的簽章，皆已實作。
 登入檢查使用 Django 的 LoginRequiredMiddleware（註冊頁、登入頁除外，FR-2.5）；其餘權限檢查以 `common/permissions.py` 的裝飾器加在 view 上。
 與單一課程有關的 view 都依 architecture.md 3.1 節的網址規劃接收 `course_id`；網址中若還有公告、留言、作業或繳交的編號，view 也一併接收。
 
@@ -87,3 +87,4 @@ Django（MVT）專案，分為 5 個功能 app 與共用的 `common`，結構與
   - 多個裝飾器疊加時需全部通過（AND）；「作者或教師」這類 OR 條件以單一複合裝飾器 `message_author_or_course_teacher_required` 處理
 - PDF 檢查：`validate_pdf(file) -> None`，副檔名不是 `.pdf` 或超過 10 MB 時拋出錯誤（FR-8.12、FR-8.13、DD-8）
 - 密碼規則：`validate_password_rule(password) -> None`，少於 8 個字元或未同時包含英文字母與數字時拋出錯誤（NFR-SEC-01、DD-5）
+- 表單錯誤標示：`FieldErrorMixin`（`common/forms.py`），驗證失敗的欄位加上 `field-error` class（EIR-1.3、EIR-4.2）；由 `RegisterForm`、`courses` 的 4 個表單、`AnnouncementForm`、`assignments` 的 3 個表單繼承
