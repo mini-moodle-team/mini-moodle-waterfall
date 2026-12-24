@@ -72,6 +72,7 @@
 | 12/24 | 重構 | #29 | Claude（聊天）／Claude Opus 5.6 | 對照 repo 找出可重構的 Code Smell；說明 Extract Method 的步驟；檢查 SD 重構後的程式 | 重構對象（`submit()` 的 Long Method）；`_save_submission` 的參數改為 `assignment, student, uploaded`；docstring | 無 | 只傳入需要的值，函式不依賴 `request` 與 `form`；程式由 SD 以 VS Code 的 Extract Method 抽出並手動調整 | SD；PR 由 QA 審查 | 節省約 30 分鐘 |
 | 12/24 | 重構 | #30（Agent） | Claude Code／Claude Opus 5.6 | 處理一個 Code Smell（Duplicated Code）：把四個 app 的 `forms.py` 重複的「驗證失敗的欄位加上 `field-error` class」抽成共用的 mixin。先讀 workflow、SDS 4.6 與四個 `forms.py` 並提出計畫，等負責人確認後才修改；修改後說明 diff，等負責人確認後才 commit | 新增 `src/common/forms.py` 的 `FieldErrorMixin`，9 個表單改為繼承它，刪除 `courses` 的 `_FieldErrorClassMixin`、`assignments` 的 `_mark_error_fields` 與其他重複的 `full_clean()`；未修改 `src/tests/`，全部 97 個測試通過。Agent 以暫存腳本比對 9 個表單與 `LoginForm`、`MessageForm` 重構前後的 HTML，完全相同 | 無 | 先確認計畫才修改：mixin 須放在 Form 之前繼承，否則紅框會消失而測試仍會通過；現有測試沒有檢查 `field-error`，所以由 SD 在瀏覽器比對 4 個表單重構前後的紅框 | SD 審計畫與 diff；PR 由 QA 審查 | 節省約 1 小時 |
 | 12/24 | 重構 | #30 | Claude（聊天）／Claude Opus 5.6 | 找出重複的程式；起草給 Claude Code 的指令；檢查 Agent 的計畫與 diff | 指令內容；瀏覽器檢查的步驟；確認測試沒有保護紅框（刻意弄壞後 97 個測試仍通過） | 更正 AI 說錯的「瀏覽器會擋下空白送出」（註冊頁沒有擋） | 測試通過不足以證明外部行為不變，需要人工確認；審查與寫程式使用不同的 AI 對話（workflow 第 7 節） | SD | 節省約 1 小時 |
+| 12/24 | 重構 | #31 | Claude（聊天）／Claude Opus 5.6 | 找出多餘的參數；說明修改步驟；檢查 SD 修改後的程式 | 重構對象（`_build_status_table_context()` 的 Long Parameter List）；瀏覽器檢查的步驟 | 無 | 程式由 SD 手動修改；AI 檢查時指出 `invalid_form.id` 不存在，SD 改為 `invalid_form.submission.pk`；測試沒有涵蓋多位學生的情況，需要人工確認 | SD；PR 由 QA 審查 | 節省約 1 小時 |
 
 ## AI 出錯的例子
 
