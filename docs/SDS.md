@@ -124,12 +124,12 @@ Mini Moodle 採用 Django 的 MVT 架構（Model–View–Template），頁面�
  
 | 模組 | 職責 | 對應需求 | 資料模型 | 相依的其他模組（依模組架構圖） | SDS |
 | --- | --- | --- | --- | --- | --- |
-| `accounts` | 註冊、登入、登出、帳號資訊頁 | FR-1、FR-2 | User、Role | `common`（密碼規則） | 4.1 |
-| `courses` | 課程列表、建立與設定課程、課程頁、加入／退出課程、成員名單 | FR-3、FR-4、FR-5 | Course、Enrollment | `accounts`、`announcements`（課程頁列出公告）、`common`（permissions） | 4.2 |
-| `announcements` | 發布、編輯、刪除公告；公告列表顯示於課程頁 | FR-6 | Announcement | `courses`、`common`（permissions） | 4.3 |
+| `accounts` | 註冊、登入、登出、帳號資訊頁 | FR-1、FR-2 | User、Role | `common`（密碼規則、表單錯誤標示） | 4.1 |
+| `courses` | 課程列表、建立與設定課程、課程頁、加入／退出課程、成員名單 | FR-3、FR-4、FR-5 | Course、Enrollment | `accounts`、`announcements`（課程頁列出公告）、`common`（permissions、表單錯誤標示） | 4.2 |
+| `announcements` | 發布、編輯、刪除公告；公告列表顯示於課程頁 | FR-6 | Announcement | `courses`、`common`（permissions、表單錯誤標示） | 4.3 |
 | `board` | 留言板，發表、編輯、刪除留言 | FR-7 | Message | `courses`、`accounts`（作者）、`common`（permissions） | 4.4 |
-| `assignments` | 作業、繳交、批改、發布成績、繳交狀況總表、檔案上傳與下載 | FR-8 | Assignment、Submission | `courses`、`accounts`（繳交的學生）、`common`（permissions、PDF 檢查）、`uploads/` | 4.5 |
-| `common` | 權限檢查、PDF 檢查、密碼規則 | NFR-SEC-01、NFR-SEC-02、FR-8.12、FR-8.13 | — | `accounts`（身分）、`courses`（課程成員資格）、`announcements`、`board`、`assignments`（資源屬於課程、留言作者） | 4.6 |
+| `assignments` | 作業、繳交、批改、發布成績、繳交狀況總表、檔案上傳與下載 | FR-8 | Assignment、Submission | `courses`、`accounts`（繳交的學生）、`common`（permissions、PDF 檢查、表單錯誤標示）、`uploads/` | 4.5 |
+| `common` | 權限檢查、PDF 檢查、密碼規則、表單錯誤標示 | NFR-SEC-01、NFR-SEC-02、FR-8.12、FR-8.13、EIR-1.3、EIR-4.2 | — | `accounts`（身分）、`courses`（課程成員資格）、`announcements`、`board`、`assignments`（資源屬於課程、留言作者） | 4.6 |
  
 每個功能資料夾內的檔案相同：`models.py`、`forms.py`、`views.py`、`urls.py`、`templates/`（[R2] 第 3 章）。
  
@@ -404,7 +404,7 @@ N/A — 見 4.6.4。
 
 **錯誤處理：**
 
-- 表單輸入不合法：重新顯示表單，在欄位旁以繁體中文文字顯示原因（EIR-3.5、EIR-4.2、EIR-6.3、EIR-12.4）；系所代碼錯誤時另以紅色邊框標示欄位（EIR-4.2）。
+- 表單輸入不合法：重新顯示表單，在欄位旁以繁體中文文字顯示原因（EIR-3.5、EIR-4.2、EIR-6.3、EIR-12.4）；有錯誤的欄位另以紅色邊框標示（系所代碼依 EIR-4.2；其他欄位為求畫面一致，也以 FieldErrorMixin 標示，見 4.6.1）。
 - 沒有權限或資料不存在：不顯示錯誤頁，依 DD-9 導回：不是課程成員，或課程、資料不存在時，導回課程列表；是課程成員但沒有權限時，導回該課程的課程頁（4.6.2）。
 
 **效能：** SRS 未設定回應時間與同時使用人數（SRS 4.8），本模組沒有效能要求。
@@ -674,6 +674,12 @@ N/A — 見 4.6.4。
 | `validate_pdf(file)` | 上傳的檔案 | 無；不合法時拋出錯誤 | FR-8.12、FR-8.13、EIR-9.4 |
 | `validate_password_rule(password)` | 密碼字串 | 無；不合法時拋出錯誤 | NFR-SEC-01 |
 
+**表單 mixin**（各 app 的 form 繼承使用）：
+
+| 類別 | 使用方式 | 行為 | 對應需求 |
+| --- | --- | --- | --- |
+| `FieldErrorMixin` | 放在 `forms.Form`／`forms.ModelForm` 之前繼承 | 驗證後，在有錯誤的欄位加上 `field-error` class；保留 widget 原有的 class，不重複加入 | EIR-1.3、EIR-4.2 |
+
 **錯誤處理：** 權限不符時以導回處理，不拋出錯誤（DD-9）；驗證函式以 `ValidationError` 回報，錯誤訊息為繁體中文（EIR-12.4）。
 
 **效能：** SRS 未設定效能要求（SRS 4.8）。
@@ -711,6 +717,7 @@ N/A — `common` 的函式只供系統內的 view 與 form 呼叫，不直接對
 | FR-7.4 | `message_author_required` | 只有作者能編輯自己的留言 |
 | FR-4.7、FR-7.4、FR-7.5、NFR-SEC-02 | `member_required`、`message_author_or_course_teacher_required` | 刪除者須仍是課程成員，而且是留言作者或該課程教師 |
 | FR-8.12、FR-8.13 | `validate_pdf()` | 由 `assignments.AssignmentForm`（有上傳附件時）與 `SubmissionForm` 呼叫 |
+| EIR-1.3、EIR-4.2 | `FieldErrorMixin` | 由 `accounts`、`courses`、`announcements`、`assignments` 的 form 繼承 |
 
 ---
 
