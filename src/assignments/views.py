@@ -75,7 +75,7 @@ def _build_detail_context(request, course, assignment, submit_form=None):
     return context
 
 
-def _build_status_table_context(course, assignment, invalid_submission_id=None, invalid_form=None):
+def _build_status_table_context(course, assignment, invalid_form=None):
     """組裝繳交狀況總表所需資料，僅列出目前課程成員（FR-8.11、DD-3）。"""
     submissions_by_student = {
         sub.student_id: sub
@@ -86,7 +86,7 @@ def _build_status_table_context(course, assignment, invalid_submission_id=None, 
         sub = submissions_by_student.get(student.pk)
         row_form = None
         if sub is not None:
-            if invalid_submission_id == sub.pk and invalid_form is not None:
+            if invalid_form is not None and invalid_form.submission.pk == sub.pk:
                 row_form = invalid_form
             else:
                 row_form = GradeForm(
@@ -355,7 +355,6 @@ def grade(request, course_id, assignment_id, submission_id):  # FR-8.8、FR-8.9�
     context = _build_status_table_context(
         course,
         assignment,
-        invalid_submission_id=submission.pk,
         invalid_form=form,
     )
     return render(request, "assignments/status_table.html", context)
