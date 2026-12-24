@@ -110,7 +110,6 @@ def _build_status_table_context(course, assignment, invalid_submission_id=None, 
     return context
 
 
-
 def _save_submission(assignment, student, uploaded):
     """儲存繳交：第一次繳交建立紀錄；重新繳交先存新檔並更新原紀錄（保留分數），再刪除舊檔（FR-8.4、FR-8.6、DD-1）。"""
     new_stored_name = _save_uploaded_pdf(uploaded)
